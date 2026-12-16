@@ -4,6 +4,8 @@ Short daily German grammar drills in a desktop app (Electron): adjective endings
 
 With the *My Anki words* option, the drills use the words you have learnt in the Anki deck *Langenscheidt Basic German Vocabulary*. They favour the hard words (many lapses, low ease) that are due today or soon. The app only reads a snapshot of the collection and never changes it.
 
+Generated sentences use a different noun whenever another suitable one fits the round. They favour learned Anki nouns and set aside the last 48 correctly answered notes for up to three days. A missed word can return next round. When fewer than eight suitable nouns are due within a week, the app widens its preference to as much as 30 days. Later learned words can still appear, and built-in nouns fill gaps in small pools. *Anki-Sätze* always respects your selected due-date window.
+
 ## Run
 
 Requires Node.js 22 or newer.
