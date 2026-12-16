@@ -610,3 +610,63 @@ test('noun drills: nouns answered wrong come up far more than those answered rig
   assert.ok(times.missed > 80 && times.missed > 8 * times.right, JSON.stringify(times));
   V.forget();
 });
+
+test('noun rounds use learned alternatives before stock words and share secondary picks', () => {
+  V.forget();
+  const pool = [word('Kaffee'), word('Duschgel', card('gel', 0)), word('Shampoo', card('sh', 24))];
+  const draw = () => V.pickNoun(pool, () => 0).lemma;
+  assert.deepEqual(V.withNouns(() => [draw(), V.withNouns(draw), draw()]), ['Duschgel', 'Shampoo', 'Kaffee']);
+  assert.throws(() => V.withNouns(() => { draw(); throw Error('abort'); }), /abort/);
+  assert.equal(V.withNouns(draw), 'Duschgel');
+});
+
+test('recently answered nouns rotate across restarts, misses, small pools and history expiry', () => {
+  V.forget();
+  const pool = [word('Duschgel', card('gel', 0)), word('Shampoo', card('sh', 20))];
+  const draw = () => V.withNouns(() => V.pickNoun(pool, () => 0).lemma);
+  const now = Date.now();
+  V.markShown([pool[0].note], now - 100);
+  V.useStorage(STORAGE);
+  assert.equal(draw(), 'Shampoo');
+  V.markShown([pool[1].note], now);
+  assert.equal(draw(), 'Duschgel');
+  V.markMissed([pool[1].note]);
+  assert.equal(draw(), 'Shampoo');
+  V.markShown(Array.from({ length: 48 }, (_, i) => card('other' + i, 1)));
+  assert.equal(draw(), 'Duschgel');
+  V.forget();
+});
+
+test('a narrow noun pool widens the urgency curve while keeping a due-date preference', () => {
+  V.forget();
+  const pool = Array.from({ length: 8 }, (_, i) => word('noun' + i, card(i, i < 4 ? 0 : 30)));
+  const rnd = mulberry32(37);
+  const later = Array.from({ length: 2000 }, () => V.pickNoun(pool, rnd)).filter(n => n.note.dueIn === 30);
+  assert.ok(later.length > 130 && later.length < 240, later.length);
+});
+
+test('strong neuter adjective slots can use learned abstract nouns across cases', t => {
+  const A = require('../src/topics/adjectives.js');
+  t.after(() => V.useNotes(NOTES));
+  V.useNotes([note('das', 'Wissen', 'knowledge', []), note('das', 'Verständnis', 'understanding', []),
+    note('das', 'Mitleid', 'pity', [])]);
+  for (const c of A.CASES) {
+    const pool = A.nounPool('strong', 'n', 'anki', c);
+    assert.deepEqual(pool.filter(n => n.note).map(n => n.sg[3]), ['Wissens', 'Verständnisses', 'Mitleids']);
+  }
+});
+
+test('adjective rounds reserve learned mass nouns for strong singular cells', t => {
+  const A = require('../src/topics/adjectives.js');
+  t.after(() => V.useNotes(NOTES));
+  V.forget();
+  const mass = ['Mut', 'Respekt', 'Stolz', 'Humor'].map(w => note('der', w, '', ['People', 'Character Traits']));
+  const extra = ['Frack', 'Bademantel', 'Wintermantel', 'Regenhut', 'Laufschuh', 'Strohhut', 'Sportschuh', 'Turnschuh'];
+  V.useNotes([...mass, ...GARMENTS.map(w => note('der', w, 'garment', CLOTHES)),
+    ...extra.map(w => note('der', w, 'garment', CLOTHES))]);
+  const settings = { ...A.defaults, mode: 'full' };
+  const rnd = mulberry32(37);
+  const items = A.buildRound(settings, rnd);
+  const strong = items.filter(i => i.variant === 'strong' && i.gender === 'm');
+  assert.deepEqual(new Set(strong.map(i => i.noun)), new Set(mass.map(m => m.word)));
+});
