@@ -334,6 +334,8 @@
           ...step,
           label: `${t.title} — ${step.label}`,
           topicTitle: t.title,
+          sourceTopic: t,
+          sourceSettings: own,
           onChecked: () => {
             if (checked.has(t.id)) return; // a retry
             checked.add(t.id);
@@ -351,7 +353,11 @@
       kind: 'table',
       unit: 'table',
       title: 'Daily tables',
-      intro: () => ['Write out every table you have marked learnt from memory, the least recently done first.', ...usable().leftOut].join(' '),
+      async prepare() {
+        const adj = usable().ready.find(entry => entry.topic.id === 'adjectives');
+        if (adj?.settings.vocab === 'anki') await adj.topic.prepare?.();
+      },
+      intro: () => ['Practise every learnt table, least recently done first. In Blitz and Table Breaker, clear every cell including retries.', ...usable().leftOut].join(' '),
       defaults: {},
       options: [],
       listing: () => usable().ready.map(({ topic, settings, since }) => ({
@@ -362,7 +368,7 @@
         const { ready, leftOut } = usable();
         return ready.length ? null : leftOut.length ? 'None of the learnt tables can be used — see above.' : noneLearnt;
       },
-      sessions: [{ label: 'Start', build }],
+      sessions: [{ label: 'Classic', build }],
       learnt,
     };
   }

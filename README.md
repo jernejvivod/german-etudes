@@ -34,11 +34,37 @@ builds *German Etudes.app* for this Mac and puts it in `/Applications`, so it op
 - `npm run start:clean` runs the source on a throwaway profile, deleted on quit: for trying a branch without touching your data. Plain `npm start` uses the real data.
 - `npm run icon` regenerates the icon (`build/icon.icns`, `build/icon.png`) from `build/icon.svg`.
 
+## Blitz
+
+Open Adjektivendungen, Passiv, Präpositionen, Artikelwörter, Pronomen or Nominalisierung and choose **⚡ Blitz**. Type the answer and press Enter. Use `0` for no ending. After a miss, press Enter to dismiss the correction. Missed prompts return until answered correctly.
+
+Choose the cue next to the Blitz button. **Hybrid** (default) shows a short German phrase with a small grammar cue. **Contextual** hides the grammar cue. **Abstract** uses the original table labels. The app remembers your choice across topics. In Hybrid and Contextual, prepositions ask for an inflected article and passive prompts give you a model sentence to match.
+
+A topic round samples up to 20 different cells from the selected table. Only first attempts count towards the score, combo and median time. Personal bests compare accuracy first, then speed, within the same cue mode, table scope and round size. Only rounds launched from Daily tables count towards daily completion.
+
+For a timed round, choose **60 s** beside Blitz on a topic screen. The timer starts immediately and runs through corrections. The pool reshuffles as needed. Score one point per correct answer before time expires, then review misses without a timer. Records are separate from regular Blitz. Fewer errors break ties, followed by faster median response time.
+
+The pace indicator shows correct answers per minute. Regular Blitz excludes correction and review time. The challenge uses the full minute, including corrections. Daily Blitz stays untimed.
+
+## Table Breaker
+
+Choose **Table Breaker** on any of the six fixed-table topics. Type the highlighted cell and press Enter. Each block is shuffled separately. Adjective boards show a sentence above the grid. For determiner endings, type `0` for no ending. For prepositions, enter the case or `W` for a two-way preposition.
+
+After a miss, press Enter to acknowledge the correction. Cells marked ↻ return after the first pass. A perfect clear requires every cell right on the first attempt. Press Enter on the completed board to play again. Topic rounds do not count towards Daily tables.
+
+## High scores
+
+Open **High scores** on Home for every topic, beside the games to filter by topic, or on a round result to open that setup. Expand a row to graph correct answers or median response time. **Round history** lists the exact scores, dates, accuracy and times. Esc returns to the previous screen.
+
+Table Breaker and regular Blitz rank first-try correct answers, then faster median time. A 60-second challenge ranks correct answers, then fewer errors and faster median time. Timed results save at the deadline, other games after the last correction. Cue modes, round sizes and question pools have separate records. Classic exercises do not count.
+
+Scores stay in the local app profile. Older Blitz records have no timestamp and appear without a graph until you play again. Use `npm start` to keep scores. The temporary profile from `npm run start:clean` is deleted on exit.
+
 ## Daily review
 
 What you have learnt is marked on **Progress**, linked under the two daily cards. It lists every topic with its parts (its checkbox options' choices, such as Passiv → Tenses → Präteritum), each with a *Sentences* box and, where the topic's fixed table holds that part, a *Table* box. Each topic's line has a switch per kind that ticks or clears all its parts at once; for a topic without parts (Funktionsverbgefüge, Anki-Sätze, the tables of Adjektivendungen and Nominalisierung) the switch is the mark itself. Changes save at once, and a count shows the parts and topics learnt. A topic needs a part ticked in each of its options (Passiv: a kind and a tense), and the parts have to make sense together; otherwise its line says what is missing and the daily exercises leave it out. Marks from before parts could be ticked show the parts they held.
 
-The **Daily review** on the home screen mixes sentences from every topic with parts ticked for Sentences, in equal shares, Short, Normal or Long (about 10, 20 or 30), the remainder going to the topics seen least recently. It uses exactly the ticked parts, the topic's current settings for the rest (hints, "with adjectives" …) and *My Anki words*. A day starts at 4:00. Likewise, **Daily tables** has you write out every table with parts ticked for Table (Adjektivendungen, Artikelwörter, Passiv, Präpositionen, Pronomen and Nominalisierung) from memory, the least recently done first.
+The **Daily review** on the home screen mixes sentences from every topic with parts ticked for Sentences, in equal shares, Short, Normal or Long (about 10, 20 or 30), the remainder going to the topics seen least recently. It uses exactly the ticked parts, the topic's current settings for the rest (hints, "with adjectives" …) and *My Anki words*. A day starts at 4:00. **Daily tables** covers every table marked learnt, least recently practised first. Choose Classic, Blitz or Table Breaker. Daily Blitz uses the same cue selector as topic Blitz and covers the entire table. Both games credit each table when you have answered every cell correctly, including retries. Classic credits the first check as before.
 
 A topic's options screen only sets the next round. It says what the topic is marked learnt for, links to it on Progress (*Edit in Progress*), and has two quick buttons: *Practise what's new* ticks the parts not learnt yet, *Practise what's learnt* those learnt for either kind.
 
@@ -53,3 +79,5 @@ MIT
 ## Development plans
 
 See the [grammar roadmap](docs/grammar-roadmap.md) for missing topics, example exercises and priorities for daily review.
+
+See the [practice games roadmap](docs/practice-games.md) for proposed modes, implementation notes and milestones.

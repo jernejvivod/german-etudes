@@ -10,7 +10,7 @@
 })(globalThis, function () {
   'use strict';
 
-  const GUARDED = ['drill', 'table'];
+  const GUARDED = ['drill', 'table', 'blitz'];
   const TOP = ['options', 'progress']; // one level below the topic list
   const KEYS = ['esc', 'shift-esc'];
 

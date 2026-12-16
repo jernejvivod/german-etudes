@@ -28,6 +28,8 @@ function fakeStorage() {
   const data = new Map();
   return {
     data,
+    get length() { return data.size; },
+    key: i => [...data.keys()][i] ?? null,
     getItem: (key) => (data.has(key) ? data.get(key) : null),
     setItem: (key, value) => void data.set(key, String(value)),
     removeItem: (key) => void data.delete(key),
