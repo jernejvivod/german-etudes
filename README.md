@@ -49,3 +49,7 @@ A topic's options screen only sets the next round. It says what the topic is mar
 ## License
 
 MIT
+
+## Development plans
+
+See the [grammar roadmap](docs/grammar-roadmap.md) for missing topics, example exercises and priorities for daily review.
