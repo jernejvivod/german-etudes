@@ -50,7 +50,7 @@
   function genitive(sg, g, pl = null) {
     if (g === 'f') return sg;
     if (MIXED_GENITIVE.has(sg)) return sg + 'ns';
-    if (pl === sg + 'se') return sg + 'ses'; // der Bus, die Busse → des Busses
+    if (pl === sg + 'se' || sg.endsWith('nis')) return sg + 'ses'; // des Busses, des Verständnisses
     return SIBILANT.test(sg) ? sg + 'es' : sg + 's';
   }
 
@@ -90,6 +90,7 @@
     vehicle: gloss('car|hybrid car|motorbike|taxi|bicycle|bus|train|tram|scooter'),
     transport: gloss('truck|lorry|van|caravan|vehicle|plane|ship|boat|ferry|helicopter'),
     animal: gloss('animal|dog|cat|horse|bird|cow|bull|calf|pig|mouse|fish|sheep|rabbit|hen|duck|goat|insect|fly|bee|snake|lion|elephant|monkey'),
+    quality: gloss('knowledge|understanding|pity'),
     weather: gloss('rain|wind|storm|snow|fog|heat|cold|thunderstorm|hail|ice|frost|sunshine'),
   };
 
@@ -397,6 +398,7 @@
 
   // Stores the list, without the entries that have recovered by now.
   function saveShown(times, now) {
+    recentIds = null;
     for (const [id, at] of times) if (now - at >= RECOVERY) times.delete(id);
     store.write(SHOWN_KEY, Object.fromEntries(times));
   }
@@ -405,7 +407,10 @@
   function markShown(checked, now = Date.now()) {
     if (!checked?.length) return;
     const times = shownCards();
-    for (const note of checked) times.set(String(note.id), now);
+    for (const note of checked) {
+      times.delete(String(note.id));
+      times.set(String(note.id), now);
+    }
     saveShown(times, now);
   }
 
@@ -426,12 +431,14 @@
 
   // Forgets what was shown, here and in the storage.
   function forget() {
+    recentIds = null;
     shown = new Map();
     store.remove(SHOWN_KEY);
   }
 
   // Tests: another storage (store.use); the list is read afresh from it, as after a restart.
   function useStorage(other) {
+    recentIds = null;
     store.use(other);
     shown = null;
   }
@@ -517,6 +524,67 @@
       for (const w of others) w.weight = each;
     }
     return cloze.pickWeighted(words, rnd)?.x;
+  }
+
+  // Sentence builders run synchronously. Nested rounds (Daily review) share
+  // the same set, including secondary nouns that aren't the item's main key.
+  let roundNouns = null;
+  function withNouns(build, used = new Set()) {
+    if (roundNouns) return build();
+    roundNouns = used;
+    try {
+      return build();
+    } finally {
+      roundNouns = null;
+    }
+  }
+
+  // One full adjective round's worth of successful answers, newest first.
+  // Cache only until the next answer or storage change.
+  const HISTORY_SIZE = 48;
+  let recentIds;
+  function recentCards() {
+    return recentIds ??= new Set([...shownCards()]
+      .reverse().sort((a, b) => b[1] - a[1])
+      .slice(0, HISTORY_SIZE).map(([id]) => id));
+  }
+
+  function pickNoun(pool, rnd, { recent = [], reserveMass = false } = {}) {
+    const unused = roundNouns ? pool.filter(n => !roundNouns.has(n.lemma)) : [];
+    let choices = unused.length ? unused : cloze.freshOf(pool, recent, n => n.lemma);
+    const now = Date.now();
+    const mine = choices.filter(cardOf);
+    if (mine.length) {
+      const history = recentCards();
+      const last = n => shownCards().get(String(n.note.id));
+      const fresh = mine.filter(n => !history.has(String(n.note.id)) || now - last(n) >= RECOVERY);
+      const builtin = choices.filter(n => !cardOf(n));
+      if (fresh.length) {
+        // Use the learner's words first in a round, even in a narrow slot.
+        choices = roundNouns ? fresh : [...fresh, ...builtin];
+      } else if (builtin.length) {
+        choices = builtin;
+      } else {
+        // No unseen alternative. Rotate the oldest half back into play.
+        choices = mine.sort((a, b) => last(a) - last(b)).slice(0, Math.ceil(mine.length / 2));
+      }
+    }
+
+    // Strong singular adjective slots need mass nouns. Leave those for
+    // these slots when a broader slot has a fresh countable alternative.
+    if (reserveMass) {
+      const countable = choices.filter(n => !n.mass && cardOf(n));
+      if (countable.length) choices = countable;
+    }
+
+    // Stretch the urgency curve until eight learned words fit, up to a month.
+    // Later words remain eligible at the usual floor. Never widen Anki-Sätze.
+    const days = choices.filter(cardOf).map(n => n.note.dueIn).sort((a, b) => a - b);
+    const horizon = days[Math.min(MIN_OWN, days.length) - 1] ?? SOON;
+    const soon = Math.max(SOON, Math.min(30, horizon));
+    const noun = pickDue(choices, rnd, { soon, now });
+    if (noun) roundNouns?.add(noun.lemma);
+    return noun;
   }
 
   // Up to `count` of the items, each picked like any other (pickDue) from those not drawn yet: a round differs from
@@ -643,7 +711,7 @@
   return {
     OPTION, ARTICLE_GENDER, parseWord, isNNoun, genitive, useNotes, load, prepare, intro, prefer, pool, possessiveFits, withArticle,
     status, deckStatus, hardestFirst, learnt, deckShare, pickPreferring, ANKI_TAG,
-    urgency, difficulty, weight, sample, pickDue, notesOf, noteFor, markShown, markMissed, forget, useStorage, SHOWN_KEY,
+    urgency, difficulty, weight, sample, pickDue, pickNoun, withNouns, notesOf, noteFor, markShown, markMissed, forget, useStorage, SHOWN_KEY,
     get notes() { return notes; },
     get verbs() { return deckVerbs; },
     // The verb cards in review or relearning.
