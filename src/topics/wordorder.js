@@ -340,7 +340,7 @@
   function negateItem(rnd, recent, vocabSetting) {
     const [frame, caseKey, cats] = pick(NEGATE, rnd);
     const nouns = vocab.pool(lexicon.NOUNS, (n) => n.sg && cats.includes(n.cat), vocabSetting);
-    const noun = vocab.pickDue(nouns, rnd, { recent });
+    const noun = vocab.pickNoun(nouns, rnd, { recent });
     const definite = caseKey === 'acc' && rnd() < 0.35; // "Hier ist das Kopftuch nicht" says something else
     const plural = !definite && !noun.mass && !!noun.pl && rnd() < 0.3;
     const g = plural ? 'pl' : noun.g;
@@ -573,6 +573,10 @@
   };
 
   function buildRound(settings, rnd = Math.random) {
+    return vocab.withNouns(() => generateRound(settings, rnd));
+  }
+
+  function generateRound(settings, rnd = Math.random) {
     const mine = settings.vocab === 'anki' ? vocab.deckShare(deckItems(settings.groups), settings.length, rnd) : [];
     const items = [...mine];
     const recent = [];

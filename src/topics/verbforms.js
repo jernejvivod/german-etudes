@@ -76,7 +76,7 @@
   // { text, person, ambiguous } for a subject key, or { text, person, noun } with a noun from the pool.
   function subject(key, source, rnd) {
     if (key !== 'noun') return { text: SUBJECTS[key][0], person: SUBJECTS[key][1], ambiguous: AMBIGUOUS_SUBJECTS.has(key) };
-    const noun = vocab.pickDue(nounSubjects(source), rnd);
+    const noun = vocab.pickNoun(nounSubjects(source), rnd);
     const plural = !!noun.pl && rnd() < 0.3;
     return { text: vocab.withArticle(noun, 'nom', plural), person: plural ? '3pl' : '3sg', noun };
   }
@@ -516,7 +516,7 @@
   function subjectivePerson(entry, source, rnd) {
     const nouns = nounSubjects(source).filter((n) => (entry.he ? n.g === 'm' : entry.she ? n.g === 'f' : n.g !== 'n'));
     if (nouns.length && rnd() < 0.5) {
-      const noun = vocab.pickDue(nouns, rnd);
+      const noun = vocab.pickNoun(nouns, rnd);
       return { text: vocab.withArticle(noun, 'nom'), noun };
     }
     return { text: entry.he ? 'er' : entry.she ? 'sie' : pick(['er', 'sie'], rnd) };
@@ -837,6 +837,10 @@
   // Half the round (or what there is) from the deck's sentences when the Anki option is on — of the verbs due soon and
   // hard most often, see vocab.deckShare; built-in sentences for the rest.
   function buildRound(settings, rnd = Math.random) {
+    return vocab.withNouns(() => generateRound(settings, rnd));
+  }
+
+  function generateRound(settings, rnd = Math.random) {
     const source = settings.vocab || 'builtin';
     const mine = source === 'anki' ? vocab.deckShare(deckItems(settings.tenses), settings.length, rnd) : [];
     const recent = [];
