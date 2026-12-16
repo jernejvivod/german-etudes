@@ -5,7 +5,7 @@
   const topicFilter = $('scores-topic');
   const gameFilter = $('scores-game');
   const seconds = ms => (ms / 1000).toFixed(2) + ' s';
-  const date = at => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const date = at => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
   let titles;
   let records;
 
