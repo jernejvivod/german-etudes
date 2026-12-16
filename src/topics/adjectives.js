@@ -115,7 +115,7 @@
     const fitting = (nouns) => nouns.filter((n) => framesFor(variant, gender, caseKey, n, 'nom').length);
     const builtin = fitting(NOMINALS.map((stem) => asNoun(stem)));
     const pool = source === 'anki' ? vocab.prefer(fitting(vocab.nominals.map((x) => asNoun(x.stem, x.note))), builtin) : builtin;
-    return vocab.pickDue(pool, rnd, { recent: avoid });
+    return vocab.pickNoun(pool, rnd, { recent: avoid });
   }
 
   // The participles of the noun that make sense in the frame (any word fits a frame in the other degrees).
@@ -244,7 +244,7 @@
     const plural = gender === 'pl';
     const nominal = degree === 'nom';
     const noun = nominal ? nominalNoun(variant, gender, caseKey, rnd, avoidLemmas, source)
-      : vocab.pickDue(nounPool(variant, gender, source, caseKey, degree), rnd, { recent: avoidLemmas });
+      : vocab.pickNoun(nounPool(variant, gender, source, caseKey, degree), rnd, { recent: avoidLemmas, reserveMass: variant !== 'strong' || gender === 'pl' });
     const frame = pick(framesFor(variant, gender, caseKey, noun, degree), rnd);
     const word = nominal ? noun.lemma : pick(wordsInFrame(noun, degree, frame), rnd);
     const adj = isParticiple(degree) ? word.inf : word;
@@ -281,7 +281,11 @@
 
   // quick: every case × variant once, each variant covering all four genders; full: every cell.
   // degrees: rotated through each variant's sentences (the superlative skips the strong ones; superlative only = weak and mixed).
-  function buildRound({ mode = 'quick', order = 'shuffle', vocab: source = 'builtin', degrees = ['pos'] } = {}, rnd = Math.random) {
+  function buildRound(settings, rnd = Math.random) {
+    return vocab.withNouns(() => generateRound(settings, rnd));
+  }
+
+  function generateRound({ mode = 'quick', order = 'shuffle', vocab: source = 'builtin', degrees = ['pos'] } = {}, rnd = Math.random) {
     const variants = VARIANTS.filter((v) => degrees.some((d) => degreeFits(d, v)));
     let combos = [];
     for (const variant of variants) {

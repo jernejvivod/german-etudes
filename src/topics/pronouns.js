@@ -263,7 +263,7 @@
   // "Das ist der Bus, auf den ich warte." — after a noun, the preposition + der / die / das; for people never wo(r)-.
   function prepNounItem(source, rnd, recent) {
     const clause = pickFresh(PREP_CLAUSES.filter((c) => nounsFor(c.cats, { source }).length), recent, (c) => c.t, rnd);
-    const noun = vocab.pickDue(nounsFor(clause.cats, { source }), rnd, { recent });
+    const noun = vocab.pickNoun(nounsFor(clause.cats, { source }), rnd, { recent });
     const plural = choosePlural(noun, rnd);
     const gender = plural ? 'pl' : noun.g;
     const answer = `${clause.prep} ${RELATIVE[gender][CASES.indexOf(clause.case)]}`;
@@ -281,7 +281,7 @@
       return wItem('where', 'wo', city, [`In ${city}, `, wordGap('rel', 'wo', 'relative word'), ` ${clause}, gibt es viele Museen.`],
         'After the name of a city or country, the relative word is wo (no article to go with it).');
     }
-    const noun = vocab.pickDue(vocab.pool(PLACES, (n) => n.kinds?.includes('place') && n.sg && !NOT_IN.test(n.lemma), source), rnd, { recent });
+    const noun = vocab.pickNoun(vocab.pool(PLACES, (n) => n.kinds?.includes('place') && n.sg && !NOT_IN.test(n.lemma), source), rnd, { recent });
     const inDer = `in ${RELATIVE[noun.g][CASES.indexOf('dat')]}`;
     return wItem('where', 'wo', noun.lemma,
       [`Das ist ${phrase({ ...noun, family: false, mine: false }, 'nom')}, `, { ...wordGap('rel', 'wo', 'relative word'), alts: [inDer] }, ` ${clause}.`],
@@ -345,7 +345,7 @@
     // Grown-ups only: "Das Baby vergisst seine Jacke" is no sentence anyone says.
     const people = nounsFor(['person'], { source }).filter((n) => !n.child);
     if (r < 0.6 && people.length) {
-      const noun = vocab.pickDue(people, rnd);
+      const noun = vocab.pickNoun(people, rnd);
       const plural = !!noun.pl && rnd() < 0.3;
       // The owner with der / die / das, so that only one possessive is in the sentence.
       const text = vocab.withArticle({ ...noun, family: false, mine: false }, 'nom', plural);
@@ -358,7 +358,7 @@
   function ownerItem(caseKey, source, rnd, recent) {
     const frame = pick(OWNER_FRAMES.filter((f) => f.case === caseKey), rnd);
     const who = owner(source, rnd);
-    const noun = vocab.pickDue(owned(frame.what, source).filter((n) => n.lemma !== who.noun?.lemma), rnd, { recent });
+    const noun = vocab.pickNoun(owned(frame.what, source).filter((n) => n.lemma !== who.noun?.lemma), rnd, { recent });
     const plural = !!noun.pl && !noun.onlyOne && rnd() < 0.3;
     const gender = plural ? 'pl' : noun.g;
     const stem = PERSONS[who.key].poss;
@@ -388,7 +388,7 @@
     const pool = vehicle
       ? vocab.pool(NOUNS, (n) => n.sg && n.kinds?.includes('vehicle') && n.own, source)
       : owned(caseKey === 'dat' ? 'family' : 'thing', source);
-    const noun = vocab.pickDue(pool, rnd, { recent });
+    const noun = vocab.pickNoun(pool, rnd, { recent });
     const plural = !vehicle && !!noun.pl && !noun.onlyOne && rnd() < 0.25;
     const gender = plural ? 'pl' : noun.g;
     const form = (plural ? noun.pl : noun.sg)[CASES.indexOf(caseKey)];
@@ -484,7 +484,7 @@
   function replaceItem(caseKey, source, rnd, recent) {
     const frames = REPLACE[caseKey].filter((f) => nounsFor(f.cats, { count: f.count, source }).length);
     const frame = pick(frames, rnd);
-    const noun = vocab.pickDue(nounsFor(frame.cats, { count: frame.count, source }), rnd, { recent });
+    const noun = vocab.pickNoun(nounsFor(frame.cats, { count: frame.count, source }), rnd, { recent });
     const plural = choosePlural(noun, rnd);
     const gender = plural ? 'pl' : noun.g;
     const answer = THIRD_PERSON[gender][caseKey];
@@ -502,8 +502,8 @@
 
   function doubleItem(source, rnd, recent) {
     const t = pick(DOUBLE, rnd);
-    const person = vocab.pickDue(nounsFor(['person'], { source }), rnd, { recent });
-    const thing = vocab.pickDue(nounsFor(['thing'], { count: true, gift: true, source, exclude: [person.lemma] }), rnd);
+    const person = vocab.pickNoun(nounsFor(['person'], { source }), rnd, { recent });
+    const thing = vocab.pickNoun(nounsFor(['thing'], { count: true, gift: true, source, exclude: [person.lemma] }), rnd);
     const personPl = choosePlural(person, rnd);
     const dat = THIRD_PERSON[personPl ? 'pl' : person.g].dat;
     const acc = THIRD_PERSON[thing.g].acc;
@@ -522,7 +522,7 @@
     const entry = pick(REFLEXIVE_VERBS.filter((e) => e.case === caseKey), rnd);
     // A person from the deck now and then ("Meine Tante freut sich …"); otherwise a pronoun, mostly ich / du.
     const people = rnd() < 0.15 ? nounsFor(['person'], { source }) : [];
-    const noun = people.length ? vocab.pickDue(people, rnd) : null;
+    const noun = people.length ? vocab.pickNoun(people, rnd) : null;
     const plural = noun ? choosePlural(noun, rnd) : false;
     const key = noun ? (plural ? 'siePl' : 'er') : pick(REFLEXIVE_SUBJECTS, rnd);
     const subject = noun ? phrase(noun, 'nom', plural) : PERSONS[key].nom;
@@ -544,7 +544,7 @@
   function relativeItem(caseKey, source, rnd, recent) {
     const nouns = (c) => nounsFor(c.cats, { source, gift: c.small });
     const clause = pick(CLAUSES.filter((c) => c.case === caseKey && nouns(c).length), rnd);
-    const noun = vocab.pickDue(nouns(clause), rnd, { recent });
+    const noun = vocab.pickNoun(nouns(clause), rnd, { recent });
     const plural = choosePlural(noun, rnd);
     const gender = plural ? 'pl' : noun.g;
     const main = pick(MAIN, rnd);
@@ -563,6 +563,10 @@
   }
 
   function buildRound(settings, rnd = Math.random) {
+    return vocab.withNouns(() => generateRound(settings, rnd));
+  }
+
+  function generateRound(settings, rnd = Math.random) {
     const combos = settings.kinds.flatMap((kind) => SUB_KINDS[kind].map((sub) => ({ kind, sub })));
     const recent = [];
     const items = [];

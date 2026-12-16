@@ -128,7 +128,7 @@
     const ci = CASES.indexOf(sl.case);
     const all = usable(sl, gender, family, source, memo);
     const unused = all.filter((n) => !inSentence.includes(n.lemma));
-    const noun = vocab.pickDue(unused.length ? unused : all, rnd, { recent });
+    const noun = vocab.pickNoun(unused.length ? unused : all, rnd, { recent });
     const det = pickWeighted(detsFor(sl, family, gender, noun), rnd);
     const ending = DET_ENDINGS[FAMILY[family].table][gender][ci];
     const g = detGap(det, ending);
@@ -184,6 +184,10 @@
 
   // Every case × gender × family once (in the chosen cases and families), shuffled, repeated to the round length.
   function buildRound(settings, rnd = Math.random) {
+    return vocab.withNouns(() => generateRound(settings, rnd));
+  }
+
+  function generateRound(settings, rnd = Math.random) {
     const cells = settings.families.flatMap((family) => settings.cases.flatMap((c) => GENDERS.map((gender) => ({ case: c, gender, family }))));
     const recent = { frames: [], nouns: [] };
     const memo = new Map(); // noun pools per slot, for this round

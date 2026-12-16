@@ -479,10 +479,10 @@
     const ci = CASES.indexOf(fr.case);
     const withAdj = settings.adjectives !== false && fr.adj !== false;
     const pool = candidates(fr, withAdj, settings.vocab);
-    const first = vocab.pickDue(pool, rnd, { recent: recent.nouns });
+    const first = vocab.pickNoun(pool, rnd, { recent: recent.nouns });
     const nounKey = first.lemma;
     const nps = [nounPhrase(fr, first, ci, withAdj, rnd)];
-    if (fr.two) nps.push(nounPhrase(fr, vocab.pickDue(pool.filter((n) => n.lemma !== nounKey), rnd, { recent: recent.nouns }), ci, withAdj, rnd));
+    if (fr.two) nps.push(nounPhrase(fr, vocab.pickNoun(pool.filter((n) => n.lemma !== nounKey), rnd, { recent: recent.nouns }), ci, withAdj, rnd));
 
     // zwischen (the only two-noun frame) never contracts.
     const contraction = fr.two ? null : contracted(fr.prep, nps[0]);
@@ -524,7 +524,7 @@
     const usable = DA_FRAMES.map((fr) => ({ fr, nouns: daCandidates(fr, settings.vocab) })).filter((x) => x.nouns.length);
     const { fr, nouns } = pickFresh(usable, recent.preps, (x) => x.fr.prep, rnd);
     const ci = CASES.indexOf(fr.case);
-    const noun = vocab.pickDue(nouns, rnd, { recent: recent.nouns });
+    const noun = vocab.pickNoun(nouns, rnd, { recent: recent.nouns });
     // The article is not what is drilled here: a plain one where it fits ("für die Hilfe", not "für unsere Hilfe").
     const plain = { ...fr, dets: fr.dets.filter((d) => d !== 'poss') };
     const np = nounPhrase(detChoices(plain, noun, false, false).length ? plain : fr, noun, ci, false, rnd);
@@ -616,6 +616,10 @@
   }
 
   function buildRound(settings, rnd = Math.random) {
+    return vocab.withNouns(() => generateRound(settings, rnd));
+  }
+
+  function generateRound(settings, rnd = Math.random) {
     const all = combos(settings.groups);
     const recent = { preps: [], nouns: [] };
     const items = [];

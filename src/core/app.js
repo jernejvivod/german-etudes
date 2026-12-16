@@ -507,7 +507,7 @@
 
   function startSession(mode) {
     if (!validateOptions()) return;
-    session = { mode, steps: mode.build(settings), index: -1 };
+    session = { mode, steps: vocab.withNouns(() => mode.build(settings)), index: -1 };
     nextStep();
   }
 
