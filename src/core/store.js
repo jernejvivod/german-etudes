@@ -48,11 +48,32 @@
     }
   }
 
+  // Include session-only writes when persistent storage is blocked or full.
+  function keys(prefix) {
+    const found = new Set();
+    try {
+      const area = storage();
+      for (let i = 0; i < area.length; i++) {
+        const key = area.key(i);
+        if (key?.startsWith(prefix)) found.add(key);
+      }
+    } catch {
+      // The in-memory entries are still available.
+    }
+    for (const [key, text] of memory) {
+      if (key.startsWith(prefix)) {
+        if (text === null) found.delete(key);
+        else found.add(key);
+      }
+    }
+    return [...found];
+  }
+
   // Tests: another storage (null: the page's again), starting with nothing in memory, as after a restart.
   function use(storageObject) {
     other = storageObject;
     memory.clear();
   }
 
-  return { read, write, remove, use };
+  return { read, write, remove, keys, use };
 });

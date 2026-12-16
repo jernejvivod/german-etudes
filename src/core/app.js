@@ -29,7 +29,7 @@
 (function () {
   'use strict';
 
-  const { cloze, nav, mistakes, topics, vocab, store, scope, daily, progress } = window.Etudes;
+  const { blitz, scores, scoreView, cues, questions, cloze, nav, mistakes, topics, vocab, store, scope, daily, progress } = window.Etudes;
   const $ = (id) => document.getElementById(id);
 
   // The daily exercises, shown above the topics.
@@ -79,6 +79,7 @@
   }
 
   function show(id) {
+    stopBlitzClock();
     stopSpeaking(); // another screen (Esc, summary, table) ends the sentence being read
     disarm(); // a round left by a click no longer waits for a second Esc or asks in the bar
     screen = id;
@@ -183,6 +184,21 @@
     if (from === 'progress') return $('btn-progress').focus();
     const cards = [...document.querySelectorAll('#home .topic')];
     (cards.find((card) => card.dataset.topic === topic?.id) || cards[0])?.focus();
+  }
+
+  // High scores is a temporary view. Going back restores the original result or settings.
+  let scoreOrigin;
+  function openScores(button, key = null) {
+    scoreOrigin = { screen, button };
+    const filter = key ? scores.describe(key).topic : screen === 'options' && topic.table ? topic.id : '';
+    show('scores');
+    scoreView.open(topics, filter, key);
+    $('scores-back').focus();
+  }
+
+  function closeScores() {
+    show(scoreOrigin.screen);
+    scoreOrigin.button.focus();
   }
 
   // ---------- Progress ----------
@@ -484,6 +500,37 @@
       button.addEventListener('click', () => startSession(mode));
       actions.append(button);
     });
+    $('topic-scores').hidden = !topic.table && topic.id !== 'daily-tables';
+    if (!$('topic-scores').hidden) {
+      const button = el('button', 'blitz-launch', '⚡ Blitz');
+      button.title = topic.table ? 'Recall up to 20 shuffled table cells' : 'Recall every cell of each learnt table';
+      button.addEventListener('click', () => startGame('blitz'));
+      const modes = el('select');
+      modes.id = 'blitz-mode';
+      modes.setAttribute('aria-label', 'Blitz cues');
+      const saved = cues.savedMode(store);
+      for (const [value, label] of Object.entries(cues.modes)) {
+        const option = el('option', null, label);
+        option.value = value;
+        option.selected = saved === value;
+        modes.append(option);
+      }
+      modes.addEventListener('change', () => store.write('etudes-blitz-mode', modes.value));
+      const launch = el('div', 'blitz-controls');
+      launch.append(button);
+      if (topic.table) {
+        const challenge = el('button', 'blitz-challenge', '60 s');
+        challenge.title = '60-second Blitz challenge · score as many correct answers as possible';
+        challenge.setAttribute('aria-label', 'Start 60-second Blitz challenge');
+        challenge.addEventListener('click', () => startGame('challenge'));
+        launch.append(challenge);
+      }
+      launch.append(modes);
+      const breakerButton = el('button', 'breaker-launch', 'Table Breaker');
+      breakerButton.title = 'Clear every cell in random order';
+      breakerButton.addEventListener('click', () => startGame('breaker'));
+      actions.append(launch, breakerButton);
+    }
   }
 
   function setOption(key, value) {
@@ -515,6 +562,7 @@
     session.index++;
     const step = session.steps[session.index];
     if (!step) startSession(session.mode);
+    else if (session.mode.game) playTable(step);
     else if (step.type === 'drill') startDrill(step);
     else startTable(step);
   }
@@ -523,6 +571,140 @@
     const next = session.steps[session.index + 1];
     return next ? `Continue: ${next.label} →` : 'New round';
   }
+
+  // ---------- Blitz ----------
+
+  let game;
+  let blitzTimer = null;
+
+  function stopBlitzClock() {
+    if (blitzTimer !== null) clearInterval(blitzTimer);
+    blitzTimer = null;
+  }
+
+  function updatePace(score) {
+    const ms = game.elapsed();
+    const pace = score.attempted && ms > 0 ? Math.round(score.correct * 60000 / ms) : '–';
+    $('blitz-pace').textContent = pace + ' correct/min';
+    if (!score.timed) return;
+    const left = Math.ceil((blitz.CHALLENGE_MS - ms) / 1000);
+    $('blitz-progress').max = blitz.CHALLENGE_MS;
+    $('blitz-progress').value = blitz.CHALLENGE_MS - ms;
+    $('blitz-count').textContent = score.expired
+      ? (score.remaining ? 'Review · ' + score.remaining + ' left' : 'Time’s up')
+      : left + ' s left';
+    $('blitz-count').classList.toggle('urgent', left > 0 && left <= 10);
+  }
+
+  function tickBlitz() {
+    if (game.expire()) {
+      disarm();
+      renderBlitz();
+    } else updatePace(game.state());
+  }
+
+  const seconds = ms => (ms / 1000).toFixed(2) + ' s';
+
+  // Keep the daily session as the navigation target while playing its source topics.
+  function startGame(kind) {
+    startSession({
+      game: kind,
+      cue: $('blitz-mode').value,
+      build: topic.table ? own => [topic.table(own, Math.random)] : topic.sessions[0].build,
+    });
+  }
+
+  function gameActionLabel() {
+    const next = session.steps[session.index + 1];
+    if (next) return 'Continue · ' + next.topicTitle + ' →';
+    return topic.table ? 'Play again ↵' : 'Finish ↵';
+  }
+
+  function continueGame() {
+    if (!topic.table && session.index + 1 === session.steps.length) goHome();
+    else nextStep();
+  }
+
+  function playTable(step) {
+    const { table, sourceTopic: source = topic, sourceSettings: own = settings } = step;
+    const fullBoard = session.mode.game === 'breaker';
+    // The grid itself is a cue. Keep its grading (including preposition case codes).
+    const mode = fullBoard ? (source.id === 'adjectives' ? 'hybrid' : 'abstract') : session.mode.cue;
+    const usedNouns = new Set();
+    const round = blitz.start(questions.fromTable(source.id, table), Math.random, undefined, {
+      mode, fullBoard, timed: session.mode.game === 'challenge', completeTable: !!step.sourceTopic, onComplete: step.onChecked,
+      adapt: q => vocab.withNouns(() => cues.adapt(source, table, own, mode, q, Math.random, !fullBoard), usedNouns),
+      onAnswer: (item, ok) => ok ? vocab.markShown(item.notes) : vocab.markMissed(item.notes),
+    });
+    if (fullBoard) return startTable(step, round);
+    game = round;
+    const timed = round.state().timed;
+    $('blitz-title').textContent = (timed ? '⚡ 60 s · ' : '⚡ Blitz · ') + source.title + ' · ' + cues.modes[mode];
+    $('blitz-count').classList.remove('urgent');
+    $('blitz-progress').setAttribute('aria-label', timed ? 'Time remaining' : 'Round progress');
+    $('blitz-again').textContent = gameActionLabel();
+    $('blitz-hint').textContent = table.endings ? 'Type the ending. Use 0 for no ending.' :
+      source.id === 'prepositions' ? (mode === 'abstract' ? table.lead : 'Type the full article in standard written German. Follow the word in brackets.') :
+      source.id === 'passive' ? 'Type only the missing auxiliary.' :
+      source.id === 'nominal' ? 'Type the missing preposition or name the case when asked.' : 'Type the missing form and press Enter.';
+    show('blitz');
+    blitzTimer = setInterval(tickBlitz, 200);
+    renderBlitz();
+  }
+
+  function renderBlitz() {
+    const score = game.state();
+    const { item, attempted, total, remaining, correction, correct, median, combo, longest } = score;
+    const input = $('blitz-input');
+    $('blitz-progress').max = total;
+    $('blitz-progress').value = score.cleared;
+    $('blitz-count').textContent = remaining ? 'Review · ' + remaining + ' left' : attempted + ' / ' + total;
+    updatePace(score);
+    if (!item || score.expired || remaining) stopBlitzClock();
+    $('blitz-streak').textContent = remaining || !item ? 'Best combo ×' + longest : 'Combo ×' + combo;
+    $('blitz-form').hidden = !item;
+    $('blitz-result').hidden = !!item;
+    $('blitz-hint').hidden = !item;
+    const feedback = $('blitz-feedback');
+    feedback.classList.toggle('miss', !!correction);
+    // Save at the deadline even if the player leaves during the review.
+    if (score.expired && item) scores.save(game);
+    if (!item) {
+      $('blitz-group').textContent = score.timed ? '60-second challenge' :
+        correct === total ? 'Perfect round' : 'All mistakes cleared';
+      $('blitz-prompt').textContent = score.timed ? correct + ' correct in 60 seconds' :
+        correct + ' / ' + total + ' correct on first try';
+      const results = score.timed ? [attempted + ' attempts', (attempted - correct) + ' missed'] : [];
+      if (median !== null) results.push('Median ' + seconds(median));
+      feedback.textContent = results.join(' · ');
+      const { record, best } = scores.save(game);
+      const previous = score.timed ? best?.correct + ' in 60 s' : best?.correct + ' / ' + total;
+      $('blitz-best').textContent = record ? 'New personal best!' :
+        best ? 'Personal best · ' + previous + ' · ' + seconds(best.median) : '';
+      $('blitz-again').focus();
+      return;
+    }
+
+    $('blitz-group').textContent = item.group;
+    $('blitz-prompt').textContent = item.prompt;
+    input.readOnly = !!correction;
+    if (!correction) input.value = '';
+    $('blitz-submit').textContent = correction ? 'Next ↵' : 'Check ↵';
+    feedback.textContent = correction ? 'Correct answer · ' + correction :
+      remaining ? (score.timed ? 'Time’s up · ' + correct + ' correct · Untimed review' : 'Try the missed prompts again.') :
+      attempted ? '✓ ' + correct + ' correct · Median ' + seconds(median) : '';
+    input.focus();
+  }
+
+  $('blitz-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (armed?.by === 'click') return;
+    if (game.state().correction) game.resume();
+    else game.answer($('blitz-input').value);
+    renderBlitz();
+  });
+  $('blitz-again').addEventListener('click', continueGame);
+  for (const id of ['blitz-quit', 'blitz-options']) $(id).addEventListener('click', () => requestLeave('quit'));
 
   // ---------- Drill ----------
 
@@ -689,7 +871,16 @@
 
   // ---------- Table ----------
 
-  function startTable(step) {
+  let board = null;
+
+  function startTable(step, round = null) {
+    board = round;
+    $('breaker').hidden = !board;
+    $('table-title').hidden = !!board;
+    $('table-instructions').hidden = !!board;
+    $('btn-table-check').hidden = !!board;
+    $('btn-table-next').hidden = !!board;
+    $('tables').classList.toggle('breaking', !!board);
     wrapped = false;
     const spec = step.table;
     $('table-source').textContent = step.topicTitle || '';
@@ -724,11 +915,11 @@
         grid.append(head);
         block.rows.forEach((rowLabel, r) => {
           const input = textInput([block.title, col.label || col.head, rowLabel].filter(Boolean).join(' '));
-          const [answer, ...alts] = [].concat(block.answers[c][r]);
+          if (board) input.disabled = true;
           const cell = el('div', 'cell');
           cell.append(input);
           grid.append(cell);
-          cellInfo.set(input, { idx: cells.length, b, c, r, gap: cloze.gap('cell', null, '', answer, { alts, exact: !!block.exact }) });
+          cellInfo.set(input, { idx: cells.length, b, c, r, gap: questions.cellGap(block, c, r) });
           cells.push(input);
         });
       });
@@ -738,9 +929,10 @@
 
     $('table-score').hidden = true;
     $('btn-table-retry').hidden = true;
-    $('btn-table-next').textContent = nextStepLabel();
+    $('btn-table-next').textContent = board ? 'Play again' : nextStepLabel();
     show('table');
-    cells[0].focus();
+    if (board) renderBreaker();
+    else cells[0].focus();
   }
 
   function cellAt(b, c, r) {
@@ -749,9 +941,82 @@
     return block.start + c * block.rows + r;
   }
 
+  function boardCell(item) {
+    return cells[cellAt(item.b, item.c, item.r)];
+  }
+
+  function renderBreaker() {
+    const { item, cleared, total, correction, correct, remaining } = board.state();
+    const status = $('breaker-feedback');
+    const button = $('breaker-check');
+    $('breaker-scores').hidden = !!item;
+    $('breaker-progress').max = total;
+    $('breaker-progress').value = cleared;
+    $('breaker-count').textContent = cleared + ' / ' + total + ' cleared';
+    status.classList.toggle('miss', !!correction);
+    // Keep the active block still. Reveal the entire solved table at the end.
+    Array.from($('tables').children).forEach((block, i) => {
+      block.hidden = !!item && i !== item.b;
+    });
+    if (!item) {
+      $('tables').classList.remove('breaking');
+      $('breaker-prompt').textContent = correct === total ? 'Perfect clear!' : 'Board cleared!';
+      status.textContent = correct + ' / ' + total + ' correct on first try';
+      const { record, best } = scores.save(board);
+      status.textContent += record ? ' · New personal best!' : ' · Best ' + best.correct + '/' + total + ' · ' + seconds(best.median);
+      button.textContent = gameActionLabel();
+      button.focus();
+      return;
+    }
+    const input = boardCell(item);
+    $('breaker-prompt').textContent = item.prompt;
+    button.textContent = correction ? 'Next ↵' : 'Check ↵';
+    status.textContent = correction ? 'Correct answer · ' + correction :
+      remaining ? 'Review · ' + remaining + ' left' :
+      item.topicId === 'prepositions' ? 'Type A, D, G or W for a two-way preposition.' :
+      item.topicId === 'determiners' ? 'Use 0 for no ending.' : 'Fill the highlighted cell and press Enter.';
+    input.disabled = false;
+    input.readOnly = !!correction;
+    input.classList.add('target');
+    input.classList.toggle('bad', !!correction);
+    input.setAttribute('aria-describedby', 'breaker-prompt breaker-feedback');
+    if (!correction) input.value = '';
+    input.focus();
+  }
+
+  function submitBreaker() {
+    if (armed?.by === 'click') return;
+    const { item, correction } = board.state();
+    if (!item) return continueGame();
+    const input = boardCell(item);
+    if (correction) {
+      board.resume();
+      input.value = '↻';
+    } else {
+      if (!input.value.trim()) return input.focus();
+      board.answer(input.value);
+      if (board.state().correction) return renderBreaker();
+      input.value = item.gap.answer || '∅';
+      input.classList.add('ok');
+    }
+    input.classList.remove('target');
+    input.removeAttribute('aria-describedby');
+    input.disabled = true;
+    renderBreaker();
+  }
+
+  $('breaker-check').addEventListener('click', submitBreaker);
+
   function onTableKey(e) {
     const info = cellInfo.get(e.target);
     if (!info) return;
+    if (board) {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        if (!e.repeat) submitBreaker();
+      }
+      return;
+    }
     const input = e.target;
     const { idx, b, c, r } = info;
     let target = -1;
@@ -833,7 +1098,7 @@
   let armed = null; // { target: 'options' | 'home', by: 'key', timer } or { target, by: 'click', back, at }
   const ARMED_TEXT = { options: 'Press Esc again to quit this round', home: 'Press ⇧Esc again to go to the topic list' };
   const LEAVE_TEXT = { options: 'Leave this round? Its score won\'t be kept.', home: 'Leave this round for the topic list? Its score won\'t be kept.' };
-  const ASKING = '#drill .bar > button, #table .bar > button'; // the round's ← Topics and ✕
+  const ASKING = '#drill .bar > button, #table .bar > button, #blitz .bar > button'; // the round's ← Topics and ✕
 
   // A table with every cell right is done: leaving it loses nothing.
   function tableDone() {
@@ -844,7 +1109,12 @@
   // cell filled and not yet all right.
   // The cards' seen / missed marks are saved on each check, so it is the round's score that goes.
   function roundDirty() {
+    if (screen === 'blitz') return game.state().attempted > 0 || !!$('blitz-input').value.trim();
     if (screen === 'drill') return drill.results.length > 0;
+    if (screen === 'table' && board) {
+      const { item, attempted } = board.state();
+      return !!item && (attempted > 0 || !!boardCell(item).value.trim());
+    }
     if (screen === 'table') return !tableDone() && cells.some((c) => c.value.trim());
     return false;
   }
@@ -894,7 +1164,9 @@
 
   function requestLeave(via) {
     if (armed?.by === 'click' && armed.target === CLICK_TARGET[via] && Date.now() - armed.at < CONFIRM_AFTER) return;
-    const action = nav.leaveAction({ screen, via, armed, dirty: roundDirty() });
+    const finished = (screen === 'blitz' && !game.state().item)
+      || (screen === 'table' && board && !board.state().item);
+    const action = nav.leaveAction({ screen: finished ? 'summary' : screen, via, armed, dirty: roundDirty() });
     if (!action) return;
     if (action.go) leave(action.go);
     else if (action.stay) stay();
@@ -903,6 +1175,7 @@
   }
 
   function onEscape(toTopics) {
+    if (screen === 'scores') return toTopics ? goHome() : closeScores();
     requestLeave(toTopics ? 'shift-esc' : 'esc');
   }
 
@@ -930,7 +1203,7 @@
     }
     // A held Enter would alternate check / next and submit empty answers.
     if (e.key === 'Enter' && e.repeat) return e.preventDefault();
-    if (e.key !== 'Enter' || e.target.tagName === 'BUTTON') return;
+    if (e.key !== 'Enter' || e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
     if (screen === 'options') {
       e.preventDefault();
       startSession(topic.sessions[0]);
@@ -967,6 +1240,11 @@
   document.addEventListener('pointerdown', (e) => {
     if (armed?.by === 'click' && e.button === 0 && !e.target.closest(`#confirm-leave, ${ASKING}`)) stay();
   }, true);
+  $('btn-scores').addEventListener('click', () => openScores($('btn-scores')));
+  $('topic-scores').addEventListener('click', () => openScores($('topic-scores')));
+  $('blitz-scores').addEventListener('click', () => openScores($('blitz-scores'), game.recordKey));
+  $('breaker-scores').addEventListener('click', () => openScores($('breaker-scores'), board.recordKey));
+  $('scores-back').addEventListener('click', closeScores);
   $('btn-progress').addEventListener('click', () => openProgress());
   $('btn-check').addEventListener('click', checkItem);
   $('btn-next').addEventListener('click', nextItem);

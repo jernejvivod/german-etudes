@@ -13,9 +13,28 @@
     <h1>German Etudes</h1>
     <p class="lead">Short daily drills. Pick today's topic, or go over the ones you have marked learnt: their sentences in the Daily review, their tables in Daily tables.</p>
     <div id="daily" class="topics"></div>
-    <button id="btn-progress" class="ghost more">Progress →</button>
+    <div class="home-links">
+      <button id="btn-progress" class="ghost more">Progress →</button>
+      <button id="btn-scores" class="ghost more">High scores →</button>
+    </div>
     <div id="topics" class="topics"></div>
     <label class="setting" id="speak-setting" hidden><input type="checkbox" id="speak-toggle"> Read the solved sentence aloud after checking · <kbd>L</kbd> replays it</label>
+  </section>
+
+  <section id="scores" class="screen" hidden>
+    <button id="scores-back" class="ghost back">← Back</button>
+    <h1>High scores</h1>
+    <div class="score-filters">
+      <select id="scores-topic" aria-label="Filter by topic"></select>
+      <select id="scores-game" aria-label="Filter by game">
+        <option value="">All games</option>
+        <option>Table Breaker</option>
+        <option>Blitz</option>
+        <option>60-second Blitz</option>
+      </select>
+    </div>
+    <p class="muted" id="scores-note"></p>
+    <div id="score-list"></div>
   </section>
 
   <section id="progress" class="screen" hidden>
@@ -37,6 +56,7 @@
     <div id="options-marks" class="marks" hidden></div>
     <p id="options-error" class="error" hidden></p>
     <div id="options-actions" class="actions"></div>
+    <button id="topic-scores" class="ghost more" hidden>High scores →</button>
   </section>
 
   <section id="drill" class="screen" hidden>
@@ -76,13 +96,57 @@
     </div>
   </section>
 
+  <section id="blitz" class="screen" hidden>
+    <header class="bar">
+      <button class="ghost back to-topics">← Topics</button>
+      <button id="blitz-quit" class="ghost" title="Back to options (Esc twice)" aria-label="Back to options">✕</button>
+      <progress id="blitz-progress" aria-label="Round progress"></progress>
+      <span id="blitz-count"></span>
+      <span id="blitz-pace"></span>
+    </header>
+    <div class="card">
+      <div class="blitz-line"><strong id="blitz-title"></strong><span id="blitz-streak"></span></div>
+      <div aria-live="polite">
+        <p id="blitz-group"></p>
+        <h2 id="blitz-prompt"></h2>
+      </div>
+      <form id="blitz-form">
+        <input id="blitz-input" aria-labelledby="blitz-group blitz-prompt" spellcheck="false" autocomplete="off" autocapitalize="off" required>
+        <button id="blitz-submit" class="primary">Check ↵</button>
+      </form>
+      <p id="blitz-feedback" role="status"></p>
+      <div id="blitz-result" hidden>
+        <p id="blitz-best"></p>
+        <div class="actions">
+          <button id="blitz-scores">High scores</button>
+          <button id="blitz-options">Options</button>
+          <button id="blitz-again" class="primary">Play again ↵</button>
+        </div>
+      </div>
+    </div>
+    <p id="blitz-hint" class="hint"></p>
+  </section>
+
   <section id="table" class="screen" hidden>
     <header class="bar">
       <button class="ghost back to-topics" title="All topics (⇧Esc)" aria-label="Back to topics" aria-keyshortcuts="Shift+Escape">← Topics</button>
     </header>
+    <div id="breaker" hidden>
+      <div class="breaker-line">
+        <strong>Table Breaker</strong>
+        <progress id="breaker-progress" aria-label="Cells cleared"></progress>
+        <span id="breaker-count"></span>
+      </div>
+      <h2 id="breaker-prompt"></h2>
+      <div class="breaker-line">
+        <span role="status" id="breaker-feedback"></span>
+        <button id="breaker-scores" hidden>High scores</button>
+        <button id="breaker-check" class="primary">Check ↵</button>
+      </div>
+    </div>
     <p id="table-source" class="source" hidden></p>
     <h2 id="table-title"></h2>
-    <p class="lead"><span id="table-lead"></span> <kbd>↵</kbd> or <kbd>Tab</kbd> goes down the column, arrows move around.</p>
+    <p id="table-instructions" class="lead"><span id="table-lead"></span> <kbd>↵</kbd> or <kbd>Tab</kbd> goes down the column, arrows move around.</p>
     <div id="tables" class="tables"></div>
     <p id="table-score" class="score" hidden></p>
     <div class="actions">
@@ -102,10 +166,13 @@
 <script src="core/nav.js"></script>
 <script src="core/mistakes.js"></script>
 <script src="core/store.js"></script>
+<script src="core/questions.js"></script>
+<script src="core/blitz.js"></script>
 <script src="core/scope.js"></script>
 <script src="core/daily.js"></script>
 <script src="core/progress.js"></script>
 <script src="core/declension.js"></script>
+<script src="core/cues.js"></script>
 <script src="core/lexicon.js"></script>
 <script src="core/verbs.js"></script>
 <script src="core/vocab.js"></script>
@@ -119,6 +186,8 @@
 <script src="topics/nominal.js"></script>
 <script src="topics/fvg.js"></script>
 <script src="topics/anki.js"></script>
+<script src="core/scores.js"></script>
+<script src="core/score-view.js"></script>
 <script src="core/app.js"></script>
 </body>
 </html>

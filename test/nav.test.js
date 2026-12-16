@@ -68,7 +68,7 @@ const ROUND = [
   ['topics', 'click-home', go('home'), go('home')],
 ];
 
-for (const screen of ['drill', 'table']) {
+for (const screen of ['drill', 'table', 'blitz']) {
   test(`${screen}: every way out, with each thing armed, clean and dirty`, () => {
     for (const [via, armed, clean, dirty] of ROUND) {
       assert.deepEqual(leaveAction({ screen, via, armed: ARMED[armed] }), clean, `${via}, ${armed}, clean`);

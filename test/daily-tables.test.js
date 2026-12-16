@@ -144,7 +144,7 @@ test('Daily tables: the least recently done first, each table in its learnt scop
     { title: 'Passiv — Auxiliary verbs', text: 'Vorgangspassiv · Präsens, Präteritum, Perfekt · learnt 3 Nov' },
     { title: 'Adjektivendungen — Endings table', text: 'the whole table · learnt 1 Nov' },
   ], 'in the order they come up');
-  assert.equal(tables.intro({}), 'Write out every table you have marked learnt from memory, the least recently done first.');
+  assert.equal(tables.intro({}), 'Practise every learnt table, least recently done first. In Blitz and Table Breaker, clear every cell including retries.');
 
   const steps = tables.sessions[0].build({}, mulberry32(3));
   assert.deepEqual(steps.map((s) => s.label), ['Artikelwörter — Endings table', 'Passiv — Auxiliary verbs', 'Adjektivendungen — Endings table']);
@@ -162,7 +162,7 @@ test('Daily tables leaves out the marks it cannot use and says why', () => {
   D.setMark('determiners', 'table', { cases: ['nom'] }); // no part of the table: not marked
   D.setMark('pronouns', 'table', { kinds: [] });
   const tables = D.tablesTopic(TOPICS);
-  assert.equal(tables.intro({}), 'Write out every table you have marked learnt from memory, the least recently done first. '
+  assert.equal(tables.intro({}), 'Practise every learnt table, least recently done first. In Blitz and Table Breaker, clear every cell including retries. '
     + 'gone: there is no such table any more. '
     + 'Verbformen: there is no such table any more. '
     + 'Passiv: Zustandspassiv is practised in Präsens, Präteritum, Futur I only — tick one of those tenses or untick it.');
@@ -242,4 +242,59 @@ test('an old table mark (its settings) builds the same table as before', () => {
 test('Daily tables with a single table topic names it alone', () => {
   fresh();
   assert.equal(D.tablesTopic([passive]).validate({}), 'No table is marked learnt yet. In Progress, tick Table for Passiv.');
+});
+
+for (const mode of ['hybrid', 'contextual', 'abstract', 'breaker']) {
+  test('Daily tables ' + mode + ' credits full coverage only after all corrections', () => {
+    fresh();
+    const { fromTable } = require('../src/core/questions.js');
+    const { start } = require('../src/core/blitz.js');
+    const { adapt } = require('../src/core/cues.js');
+    D.setMark('adjectives', 'table', {});
+    D.setMark('determiners', 'table', { families: ['ein'] });
+    store.write(D.settingsKey(adjectives), { ...adjectives.defaults, vocab: 'builtin' });
+    let now = at(21, 22);
+    const rnd = mulberry32(21);
+    const tables = D.tablesTopic(TOPICS, () => now);
+    const [first, second] = tables.sessions[0].build({}, rnd);
+    const play = step => {
+      const { sourceTopic: topic, sourceSettings: own, table } = step;
+      const fullBoard = mode === 'breaker';
+      return start(fromTable(topic.id, table), rnd, () => now, {
+        fullBoard, completeTable: true, mode, onComplete: step.onChecked,
+        adapt: q => adapt(topic, table, own, fullBoard ? 'abstract' : mode, q, rnd),
+      });
+    };
+    const solve = game => game.answer(game.state().item.gap.answer || '0');
+    const abandoned = play(first);
+    solve(abandoned);
+    assert.deepEqual(D.log('table').seen, {});
+    assert.equal(first.sourceSettings.vocab, 'builtin');
+    const game = play(first);
+    assert.equal(game.state().total, 48);
+    game.answer('wrong');
+    game.resume();
+    for (let i = 1; i < 48; i++) solve(game);
+    assert.deepEqual(D.log('table').seen, {});
+    solve(game);
+    assert.deepEqual(D.log('table').seen, { adjectives: now });
+    now = at(22, 3, 59);
+    game.answer('ignored');
+    assert.equal(D.log('table').seen.adjectives, at(21, 22));
+    assert.ok(!D.doneToday('table', now));
+    const last = play(second);
+    assert.equal(last.state().total, 16);
+    for (let i = 0; i < 16; i++) solve(last);
+    assert.ok(D.doneToday('table', now));
+    assert.ok(!D.doneToday('table', at(22, 4)));
+  });
+}
+
+test('a short sample cannot fire a full-table completion callback', () => {
+  const { fromTable } = require('../src/core/questions.js');
+  const { start } = require('../src/core/blitz.js');
+  const pool = fromTable('adjectives', adjectives.table(adjectives.defaults).table);
+  const game = start(pool, mulberry32(1), () => 0, { onComplete: () => assert.fail('sample credited') });
+  for (let i = 0; i < 20; i++) game.answer(game.state().item.gap.answer);
+  assert.equal(game.state().item, undefined);
 });

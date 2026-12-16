@@ -108,3 +108,42 @@ test('marking tables learnt and Daily tables', { timeout: 120000, skip }, () => 
   assert.deepEqual(said(), [], 'nothing read aloud');
   assert.ok(app.ranOnTempProfile(), 'the app ran on the temp profile');
 }));
+
+test('Daily Blitz remembers Contextual and waits for the last correction', { skip, timeout: 90000 }, () =>
+  withApp(async ({ openTopic, evaluate, click, screen, text, key, type }) => {
+    await openTopic('adjectives');
+    await evaluate(`(() => {
+      const mode = document.getElementById('blitz-mode');
+      mode.value = 'contextual';
+      mode.dispatchEvent(new Event('change'));
+      Etudes.daily.setMark('adjectives', 'table', {});
+      Etudes.daily.setMark('passive', 'table', { kinds: ['werden'], tenses: ['praes'] });
+    })()`);
+    await click('#btn-home');
+    await openTopic('daily-tables');
+    assert.equal(await evaluate("document.getElementById('blitz-mode').value"), 'contextual');
+    await click('.blitz-launch');
+    assert.equal(await text('#blitz-count'), '0 / 48');
+    assert.equal(await text('#blitz-group'), '');
+    assert.match(await text('#blitz-prompt'), /___/);
+    await key('Escape', true);
+    await key('Escape', true);
+    assert.deepEqual(await evaluate("Etudes.daily.log('table').seen"), {});
+    await evaluate("Etudes.daily.setMark('adjectives', 'table', null)");
+    await openTopic('daily-tables');
+    await click('.blitz-launch');
+    const answers = { Ich: 'werde', Du: 'wirst', Er: 'wird', Wir: 'werden', Ihr: 'werdet', Die: 'werden' };
+    for (let i = 0; i < 6; i++) {
+      const subject = (await text('#blitz-prompt')).split(' → ')[1].split(' ')[0];
+      await type(i === 5 ? 'wrong' : answers[subject]);
+      await key('Enter');
+    }
+    await key('Enter');
+    assert.equal(await evaluate("Etudes.daily.doneToday('table')"), false);
+    const subject = (await text('#blitz-prompt')).split(' → ')[1].split(' ')[0];
+    await type(answers[subject]);
+    await key('Enter');
+    assert.equal(await evaluate("Etudes.daily.doneToday('table')"), true);
+    await key('Enter');
+    assert.equal(await screen(), 'home');
+  }));
