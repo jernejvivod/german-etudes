@@ -6,19 +6,19 @@
   'use strict';
 
   function direct(caseKey, verbs) {
-    return verbs.map(verb => ({ key: verb + '.' + caseKey, verb, case: caseKey }));
+    return Object.entries(verbs).map(([verb, meaning]) => ({ key: verb + '.' + caseKey, verb, meaning, case: caseKey }));
   }
 
   return [
-    ...direct('dat', [
-      'helfen', 'antworten', 'danken', 'folgen', 'vertrauen', 'glauben', 'gratulieren',
-      'zuhören', 'zustimmen', 'widersprechen', 'verzeihen', 'beistehen', 'ausweichen',
-      'zusehen', 'zuwinken', 'zunicken', 'entgegenkommen', 'absagen', 'schaden', 'widerstehen',
-    ]),
-    ...direct('acc', [
-      'unterstützen', 'anrufen', 'fragen', 'besuchen', 'treffen', 'begrüßen', 'einladen',
-      'begleiten', 'informieren', 'beraten', 'abholen', 'warnen', 'verstehen', 'überzeugen',
-      'trösten', 'unterbrechen', 'loben', 'sehen', 'hören', 'benachrichtigen',
-    ]),
+    ...direct('dat', {
+      helfen: 'help', antworten: 'answer', danken: 'thank', folgen: 'follow', vertrauen: 'trust', glauben: 'believe what someone says', gratulieren: 'congratulate',
+      zuhören: 'listen to', zustimmen: 'agree with', widersprechen: 'contradict', verzeihen: 'forgive', beistehen: 'support in a difficult time', ausweichen: 'avoid',
+      zusehen: 'watch', zuwinken: 'wave to', zunicken: 'nod to', entgegenkommen: 'meet halfway', absagen: 'cancel on', schaden: 'harm', widerstehen: 'resist',
+    }),
+    ...direct('acc', {
+      unterstützen: 'support', anrufen: 'call', fragen: 'ask', besuchen: 'visit', treffen: 'meet', begrüßen: 'greet', einladen: 'invite',
+      begleiten: 'accompany', informieren: 'inform', beraten: 'advise', abholen: 'pick up', warnen: 'warn', verstehen: 'understand', überzeugen: 'convince',
+      trösten: 'comfort', unterbrechen: 'interrupt', loben: 'praise', sehen: 'see', hören: 'hear', benachrichtigen: 'notify',
+    }),
   ];
 });

@@ -54,7 +54,7 @@ For example, after *sich freuen auf + Akk.* in Anki, ask for *auf meinen nächst
 
 Start with forms that visibly distinguish the cases. *Die Frau* and *das Kind* cannot distinguish nominative from accusative. Use simple nouns before adding weak nouns and adjectives.
 
-- [ ] Add [two objects](https://github.com/jernejvivod/german-etudes/issues/44) and [prepositional complements](https://github.com/jernejvivod/german-etudes/issues/45). Include *jemandem etwas erklären*, *jemanden etwas fragen*, *jemanden um etwas bitten* and *jemandem für etwas danken*. Give each object a clear role. Reuse the pronoun exercises for follow-up substitutions.
+- [x] Add [two objects](https://github.com/jernejvivod/german-etudes/issues/44) and [prepositional complements](https://github.com/jernejvivod/german-etudes/issues/45). Include *jemandem etwas erklären*, *jemanden etwas fragen*, *jemanden um etwas bitten* and *jemandem für etwas danken*. Give each object a clear role. Reuse the pronoun exercises for follow-up substitutions.
 
 ### 2. Hybrid — Substantivdeklination — produce the noun ending
 

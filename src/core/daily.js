@@ -82,7 +82,10 @@
   // (a missing key: the default; a removed choice dropped; Präpositionen's table: the case groups), as they were used.
   function partsOf(t, kind, mark) {
     if (!mark) return null;
-    const ticked = mark.parts ?? scope.scopeOf(t, scope.fitSettings(t, mark.settings), kind);
+    // A whole-topic mark made before a topic gained parts covers only its original exercises.
+    const saved = mark.parts ?? mark.settings;
+    const ticked = t.legacyParts && !Object.keys(saved).length
+      ? t.legacyParts : mark.parts ?? scope.scopeOf(t, scope.fitSettings(t, mark.settings), kind);
     return Object.fromEntries(scope.partGroups(t, kind).map((opt) => [opt.key,
       scope.scopeChoices(opt, kind).filter((v) => ticked[opt.key]?.includes(v))]));
   }

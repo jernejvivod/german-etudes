@@ -325,6 +325,7 @@
   // ---------- State ----------
 
   let notes = [];
+  let patternCards = new Map();
   let nouns = [];
   let deckVerbs = []; // [{ note, verb }] for every verb card whose forms are certain
   let error = null;
@@ -333,7 +334,11 @@
   let nominals = []; // learnt nominalised adjectives ("der / die Verwandte"): [{ stem: 'Verwandt', note }], one per stem
   let learntWords = new Map(); // a learnt card's word (its first form, a verb's infinitive) → its note, see noteFor
 
-  function useNotes(list) {
+  function useNotes(list, patterns = []) {
+    patternCards = new Map();
+    for (const note of learnt(patterns)) {
+      if (!patternCards.has(note.key)) patternCards.set(note.key, note);
+    }
     notes = list;
     unknownHeadings = [...new Set(list
       .filter((n) => n.dueIn !== null && clean(n.pos).startsWith('n'))
@@ -640,7 +645,7 @@
     if (result.unchanged) return error;
     error = result.error || null;
     stamp = result.stamp || null;
-    useNotes(result.error ? [] : result.notes);
+    useNotes(result.error ? [] : result.notes, result.patterns);
     return error;
   }
 
@@ -712,6 +717,7 @@
     OPTION, ARTICLE_GENDER, parseWord, isNNoun, genitive, useNotes, load, prepare, intro, prefer, pool, possessiveFits, withArticle,
     status, deckStatus, hardestFirst, learnt, deckShare, pickPreferring, ANKI_TAG,
     urgency, difficulty, weight, sample, pickDue, pickNoun, withNouns, notesOf, noteFor, markShown, markMissed, forget, useStorage, SHOWN_KEY,
+    patternFor: key => patternCards.get(key),
     get notes() { return notes; },
     get verbs() { return deckVerbs; },
     // The verb cards in review or relearning.
