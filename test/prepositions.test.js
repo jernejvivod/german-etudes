@@ -141,3 +141,22 @@ test('da- and wo-words: things become darauf / worauf, people take a pronoun / w
   const dat = P.buildItem('da', null, { vocab: 'builtin' }, () => 0);
   assert.ok(gaps(dat).length === 1);
 });
+
+test('learnt clothing uses curated stems and context filters even when adjective drills are off', t => {
+  const V = require('../src/core/vocab');
+  const { ankiNote, isolateStorage } = require('./helpers');
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  const clothes = { article: 'die', headings: ['People', 'Looks', 'Clothes and Shoes'] };
+  const jacket = ankiNote('Regenjacke, Regenjacken', { ...clothes, english: 'rain jacket' });
+  const pants = ankiNote('Unterhose, Unterhosen', { ...clothes, english: 'underpants' });
+  V.useNotes([jacket, pants]);
+  const leave = P.FRAMES.find(f => f.prep === 'ohne' && f.kinds.includes('wearable'));
+  const search = P.FRAMES.find(f => f.verb === 'suchen nach');
+  for (const adj of [true, false]) {
+    const pool = P.candidates(leave, adj, 'anki');
+    assert.ok(pool.find(n => n.note === jacket).adjs.includes('wasserdicht'));
+    assert.ok(!pool.some(n => n.note === pants));
+    assert.ok(P.candidates(search, adj, 'anki').some(n => n.note === pants));
+  }
+});
