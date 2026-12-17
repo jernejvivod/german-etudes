@@ -8,6 +8,7 @@
 //             empty (Satzstellung: the verb's wrong place) and drops out of the solved sentence with its space
 //   tags    — [{ text, cls }] shown above the sentence
 //   explain — one-line rule shown after checking
+//   feedback?(item, grades) — a solved variant for display and speech without changing the original item
 //   prompt  — optional { label, text } line above the sentence (e.g. the active sentence to transform)
 (function (root, factory) {
   const api = factory();
