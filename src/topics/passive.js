@@ -396,6 +396,6 @@
     ],
 
     PERSONS, TENSES, TENSE_LABELS, KINDS, ZUSTAND_SOURCE, ACTIVE_TENSE_LABELS, CONJ, VERBS, ENTRIES, BAR, ERSATZ_ENTRIES,
-    combos, buildItem, buildRound,
+    combos, buildItem, buildRound, activeVerb, explain,
   };
 });

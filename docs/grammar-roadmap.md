@@ -74,7 +74,7 @@ Contrast *mit den Kindern*, *mit den Frauen* and *mit den Autos*. Accept standar
 
 ### 3. Etudes — Satzumformungen — express the same meaning another way
 
-- [ ] Start a mixed round with existing passive and nominalisation transformations. Add connector changes next. Supply the target construction and enough of the sentence to grade it fairly. Preserve meaning, tense and agreement.
+- [x] [Mix sentence transformations](https://github.com/jernejvivod/german-etudes/issues/50) with a specified target and a whole phrase or clause to type. Include active and passive voice, passive alternatives, nominalisation in both directions, connectors, conditional inversion, infinitives, purpose clauses, participial attributes, reported speech, unreal wishes and modal passives.
 
 | Given | Target | Example solution |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ Contrast *mit den Kindern*, *mit den Frauen* and *mit den Autos*. Accept standar
 | Wenn ich mehr Zeit hätte, würde ich kommen. | Omit *wenn* | Hätte ich mehr Zeit, würde ich kommen. |
 | Der Mann, der dort steht, winkt. | Partizip I | Der dort stehende Mann winkt. |
 
-Coordinate with [game issue #33](https://github.com/jernejvivod/german-etudes/issues/33). Share prompts and accepted answers across classic and game modes. In mixed review, draw only from learnt constructions and avoid counting the same exercise twice.
+The [Passive challenge](https://github.com/jernejvivod/german-etudes/issues/33) uses the same prompts and accepted answers, then asks for a tense change. Daily review draws only marked transformations and avoids the Passiv verbs and Nominalisierung examples already selected for the review.
 
 ## Next — everyday sentence construction
 
@@ -92,7 +92,7 @@ Coordinate with [game issue #33](https://github.com/jernejvivod/german-etudes/is
 | --- | --- | --- |
 | Hybrid | Local prepositions | Keep idioms such as *zu Hause* in Anki. In Etudes, choose the preposition and article for *Wo? Wohin? Woher?* Compare *beim Arzt / zum Arzt / vom Arzt*, *zu Hause / nach Hause / von zu Hause*, *in Deutschland / nach Deutschland / aus Deutschland* and *in der Schweiz / in die Schweiz / aus der Schweiz*. |
 | Etudes | Temporal prepositions | Contrast *seit drei Jahren*, *vor drei Jahren*, *in drei Jahren* and *für drei Jahre*. Supply a time reference or English cue so only the intended meaning fits. Add *ab, von … an, bis, bis zu, innerhalb, während, bei, am, um, im*. |
-| Etudes | Infinitives and finite clauses | Rewrite *Ich hoffe, dass ich kommen kann* as *Ich hoffe, kommen zu können*. Contrast *um … zu* with *damit* when subjects differ. Add *ohne / statt … zu* vs. *ohne / statt dass*, *nicht brauchen … zu* and *haben / sein … zu*. |
+| Etudes | Infinitives and finite clauses | Satzumformungen covers *dass* ↔ *zu* and *um … zu* versus *damit*. Extend this with *ohne / statt … zu* vs. *ohne / statt dass*, *nicht brauchen … zu* and *haben / sein … zu*. |
 | Hybrid | Pronominal adverbs with clauses | Recall the fixed preposition in Anki. In Etudes, extend noun replacement to *Ich freue mich darauf, dich zu sehen*, *Ich freue mich darüber, dass du gekommen bist* and *Es hängt davon ab, ob wir Zeit haben*. |
 | Etudes | Direct and indirect questions | Turn *Wann fährt der Zug ab?* into *Weißt du, wann der Zug abfährt?* Contrast with *Weißt du, ob der Zug heute fährt?* |
 

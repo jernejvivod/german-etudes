@@ -287,6 +287,18 @@ button.check-title { font-size: 18px; margin-right: auto; color: var(--text); }
 }
 .gap input:focus { outline: none; background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .gap input.word { min-width: 4.5em; }
+.card:has(.rewrite) .prompt-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  color: var(--accent);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.card:has(.rewrite) .tags:empty { display: none; }
+.gap.rewrite { white-space: normal; }
+.gap.rewrite input.word { min-width: min(12em, 90%); max-width: 94%; }
+.gap.rewrite .fix { vertical-align: baseline; margin-left: 8px; }
 .gap input::placeholder { color: var(--muted); opacity: 0.6; }
 .gap input.ok { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
 .gap input.bad { border-color: var(--bad); color: var(--bad); background: var(--bad-bg); text-decoration: line-through; }
