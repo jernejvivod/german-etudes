@@ -33,6 +33,7 @@ const OTHER = {
   prepositions: { groups: ['dat', 'gen'] },
   pronouns: { kinds: ['relative', 'wrelative'] },
   nominal: { directions: ['verb'] },
+  nouns: { kinds: ['plural'] },
 };
 
 // The settings with one option changed: another radio choice, the first box only, the switch flipped.
@@ -44,8 +45,8 @@ function varied(t, opt) {
   return s;
 }
 
-test('exactly the six topics with a fixed table have table()', () => {
-  assert.deepEqual(WITH_TABLE.map((t) => t.id), ['adjectives', 'passive', 'prepositions', 'determiners', 'pronouns', 'nominal']);
+test('exactly the seven topics with a fixed table have table()', () => {
+  assert.deepEqual(WITH_TABLE.map((t) => t.id), ['adjectives', 'passive', 'prepositions', 'determiners', 'pronouns', 'nominal', 'nouns']);
 });
 
 test('each table() is the topic\'s own "… only" session', () => {
@@ -118,7 +119,7 @@ test('Daily tables with no table learnt explains how to mark one; a Sentences le
   const tables = D.tablesTopic(TOPICS);
   assert.equal(tables.id, 'daily-tables');
   assert.equal(tables.kind, 'table');
-  const none = 'No table is marked learnt yet. In Progress, tick Table for Adjektivendungen, Passiv, Präpositionen, Artikelwörter, Pronomen or Nominalisierung.';
+  const none = 'No table is marked learnt yet. In Progress, tick Table for Adjektivendungen, Passiv, Präpositionen, Artikelwörter, Pronomen, Nominalisierung or Substantivdeklination.';
   assert.equal(tables.validate({}), none);
   D.setMark('passive', 'sentences', { kinds: ['werden'], tenses: ['praes'] });
   assert.equal(tables.validate({}), none);

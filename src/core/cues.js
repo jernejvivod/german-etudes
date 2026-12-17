@@ -145,6 +145,10 @@
         q = { ...q, notes: item.notes };
         break;
       }
+      case 'nouns':
+        prompt = block.prompts[q.c][q.r];
+        label = block.cols[q.c].head;
+        break;
       case 'determiners': prompt = determiner(q, rnd); break;
       case 'passive':
         prompt = passive(block, q.c, q.r);

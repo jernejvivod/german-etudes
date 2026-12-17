@@ -6,7 +6,7 @@ Proposed priorities from the 16 December 2026 review. The [practice games roadma
 
 Can the learner choose the construction and produce it in a new sentence without a case hint? Someone who can recite *der, den, dem, des* may still hesitate between *ich helfe ihm* and *ich unterstütze ihn*. Test that decision directly.
 
-The app already covers adjective and determiner endings, pronouns, prepositions, verb forms, passive constructions, word order, nominalisation and Funktionsverbgefüge. Anki examples add context. Several proposals below extend those exercises with a new decision for the learner.
+The app already covers adjective and determiner endings, pronouns, prepositions, verb forms, passive constructions, word order, nominalisation, verb government, noun declension and Funktionsverbgefüge. Anki examples add context. Several proposals below extend those exercises with a new decision for the learner.
 
 ## Choosing where to practise
 
@@ -60,7 +60,7 @@ Start with forms that visibly distinguish the cases. *Die Frau* and *das Kind* c
 
 Use Anki for noun-specific forms the learner struggles to recall. In Etudes, vary the case and number independently of the noun.
 
-- [ ] Pair a recall table with sentences where the noun itself must be typed. Include weak masculine nouns, mixed declension, genitive *-s/-es*, irregular plurals, dative plural *-n* and exceptions.
+- [x] [Pair a recall table with sentences](https://github.com/jernejvivod/german-etudes/issues/48) where the noun itself must be typed. Include weak masculine nouns, mixed declension, genitive *-s/-es*, irregular plurals, dative plural *-n* and exceptions.
 
 | Nominativ | Akkusativ | Dativ | Genitiv |
 | --- | --- | --- | --- |

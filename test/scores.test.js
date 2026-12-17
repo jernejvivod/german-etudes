@@ -109,7 +109,7 @@ test('record keys separate topics, cue modes, sizes and equal-sized scopes', () 
   const daily = round({ completeTable: true });
   daily.finish();
   scores.save(daily.game);
-  assert.equal(scores.list().length, 21);
+  assert.equal(scores.list().length, topics.length * 3 + 3);
   assert.deepEqual(scores.list().filter(r => r.topic === prep.id && r.size === 6).map(r => r.scope).sort(), ['Akk', 'Gen']);
 });
 

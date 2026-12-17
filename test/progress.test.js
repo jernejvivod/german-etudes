@@ -34,7 +34,7 @@ const EXPECTED_TOTAL = TOPICS.reduce((n, t) => n + t.options.filter((opt) => opt
 test('every topic in the registry\'s order, with its checkboxes options as parts; nothing learnt', () => {
   const result = tree({});
   assert.deepEqual(result.topics.map((t) => t.title),
-    ['Adjektivendungen', 'Passiv', 'Präpositionen', 'Artikelwörter', 'Pronomen', 'Verbformen', 'Satzstellung', 'Nominalisierung', 'Verbrektion', 'Funktionsverbgefüge', 'Anki-Sätze']);
+    ['Adjektivendungen', 'Passiv', 'Präpositionen', 'Artikelwörter', 'Pronomen', 'Verbformen', 'Satzstellung', 'Nominalisierung', 'Verbrektion', 'Substantivdeklination', 'Funktionsverbgefüge', 'Anki-Sätze']);
   assert.deepEqual(Object.fromEntries(result.topics.map((t) => [t.id, t.options.map((o) => o.label)])), {
     adjectives: ['Adjective'],
     passive: ['Kind of passive', 'Tenses'],
@@ -45,16 +45,17 @@ test('every topic in the registry\'s order, with its checkboxes options as parts
     wordorder: ['Clauses'],
     nominal: ['Direction'],
     verbrektion: ['Constructions'],
+    nouns: ['Noun groups'],
     fvg: [],
     anki: [],
   });
   assert.equal(result.total, EXPECTED_TOTAL);
-  assert.equal(result.total, 59);
+  assert.equal(result.total, 63);
   assert.equal(result.learnt, 0);
   assert.equal(result.marked, 0);
   assert.ok(result.topics.every((t) => !t.open));
   assert.deepEqual(result.topics.filter((t) => 'table' in t.marks).map((t) => t.id),
-    ['adjectives', 'passive', 'prepositions', 'determiners', 'pronouns', 'nominal']);
+    ['adjectives', 'passive', 'prepositions', 'determiners', 'pronouns', 'nominal', 'nouns']);
   assert.ok(result.topics.every((t) => 'sentences' in t.marks && Object.values(t.marks).every((m) => m.state === 'none' && !m.ticked && m.text === '' && !m.problem)));
   assert.ok(result.topics.flatMap((t) => t.options.flatMap((o) => o.parts)).every((p) => !p.learnt));
   // What each kind can hold: Passiv 9 parts both; Artikelwörter's table only the determiners; no part in the tables of
