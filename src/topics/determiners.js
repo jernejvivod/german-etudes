@@ -2,11 +2,11 @@
 // Session: fill in the determiner endings in sentences, then write out both ending tables from memory.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('../core/cloze.js'), require('../core/declension.js'), require('../core/lexicon.js'), require('../core/vocab.js'));
+    module.exports = factory(require('../core/cloze.js'), require('../core/declension.js'), require('../core/lexicon.js'), require('../core/vocab.js'), require('../core/noun-usage.js'));
   } else {
-    root.Etudes.topics.push(factory(root.Etudes.cloze, root.Etudes.declension, root.Etudes.lexicon, root.Etudes.vocab));
+    root.Etudes.topics.push(factory(root.Etudes.cloze, root.Etudes.declension, root.Etudes.lexicon, root.Etudes.vocab, root.Etudes.nounUsage));
   }
-})(globalThis, function (cloze, declension, lexicon, vocab) {
+})(globalThis, function (cloze, declension, lexicon, vocab, usage) {
   'use strict';
 
   const { gap, fillTemplate, pick, pickWeighted, pickFresh, remember, shuffle } = cloze;
@@ -49,47 +49,52 @@
 
   // The subject of giving / buying / helping: a person old enough, and not "kein" ("Kein Lehrer gibt …" sounds odd).
   const AGENT = slot('nom', ['person'], { no: ['kein'], except: ['Baby'] });
+  const RECIPIENT = slot('dat', ['person'], { accepts: usage.independent });
   // What one gives, shows or buys someone: something one can own (no bus), and no lorry.
-  const GIFT = (cats) => slot('acc', cats, { noKinds: ['transport'], owned: true });
+  const GIFT = (cats, accepts = usage.handover) => slot('acc', cats, { noKinds: ['transport'], owned: true, accepts });
 
   // {0}, {1} … = slots; {singular|plural} = verb form chosen by the nominative slot's number.
   const FRAMES = [
     // One gap
-    { t: '{0} {ist|sind} kaputt.', slots: [slot('nom', ['thing'])] },
+    { t: '{0} {ist|sind} verschwunden.', slots: [slot('nom', ['thing'], { no: ['jed'] })] },
+    { t: '{0} {ist|sind} kaputt.', slots: [slot('nom', ['thing'], { accepts: usage.breakable })] },
     { t: '{0} {wohnt|wohnen} hier.', slots: [slot('nom', ['person'])] },
     { t: '{0} {schläft|schlafen} im Garten.', slots: [slot('nom', ['animal'])] },
     { t: 'Wo {ist|sind} {0}?', slots: [slot('nom', ['person', 'animal', 'thing'], { no: ['kein', 'jed'] })] },
     { t: '{0} {schmeckt|schmecken} gut.', slots: [slot('nom', ['food'], { no: ['kein'] })] },
     { t: '{0} {gefällt|gefallen} dir?', slots: [slot('nom', ['thing', 'animal'], { welch: true })] },
     { t: 'Ich sehe {0}.', slots: [slot('acc', ['person', 'animal', 'thing'])] },
-    { t: 'Wir kaufen {0}.', slots: [slot('acc', ['thing', 'food'])] },
+    { t: 'Wir kaufen {0}.', slots: [slot('acc', ['thing', 'food'], { accepts: usage.product })] },
     { t: 'Kennst du {0}?', slots: [slot('acc', ['person', 'animal'])] },
-    { t: '{0} kaufst du?', slots: [slot('acc', ['thing', 'food'], { welch: true })] },
+    { t: '{0} kaufst du?', slots: [slot('acc', ['thing', 'food'], { welch: true, accepts: usage.product })] },
     { t: 'Ich helfe {0}.', slots: [slot('dat', ['person'])] },
-    { t: 'Wir sprechen mit {0}.', slots: [slot('dat', ['person'])] },
+    { t: 'Wir sprechen mit {0}.', slots: [RECIPIENT] },
     { t: 'Das Buch gehört {0}.', slots: [slot('dat', ['person'])] },
-    { t: 'Mit {0} sprichst du?', slots: [slot('dat', ['person'], { welch: true })] },
-    { t: 'Das ist das Auto {0}.', slots: [slot('gen', ['person'])] },
-    { t: 'Das Haus {0} ist alt.', slots: [slot('gen', ['person'])] },
-    { t: 'Der Preis {0} ist hoch.', slots: [slot('gen', ['thing', 'food'])] },
-    { t: 'Die Farbe {0} gefällt mir.', slots: [slot('gen', ['animal', 'thing'])] },
+    { t: 'Mit {0} sprichst du?', slots: [slot('dat', ['person'], { welch: true, accepts: usage.independent })] },
+    { t: 'Das ist das Auto {0}.', slots: [slot('gen', ['person'], { accepts: usage.adult })] },
+    { t: 'Das Haus {0} ist alt.', slots: [slot('gen', ['person'], { accepts: usage.adult })] },
+    { t: 'Das Foto {0} ist unscharf.', slots: [slot('gen', ['thing', 'person', 'animal'], { accepts: usage.photo })] },
+    { t: 'Der Preis {0} ist hoch.', slots: [slot('gen', ['thing', 'food'], { accepts: usage.product })] },
+    { t: 'Die Farbe {0} gefällt mir.', slots: [slot('gen', ['animal', 'thing'], { accepts: usage.colour })] },
     { t: 'Wegen {0} bleiben wir zu Hause.', slots: [slot('gen', ['weather'])] },
 
     // Several gaps in different cases
-    { t: '{0} {gibt|geben} {1} {2}.', slots: [AGENT, slot('dat', ['person']), GIFT(['thing'])] },
-    { t: '{0} {zeigt|zeigen} {1} {2}.', slots: [AGENT, slot('dat', ['person']), GIFT(['thing'])] },
-    { t: '{0} {kauft|kaufen} {1} {2}.', slots: [AGENT, slot('dat', ['person']), GIFT(['thing', 'food'])] },
-    { t: 'Ich bringe {0} {1}.', slots: [slot('dat', ['person']), GIFT(['thing', 'food'])] },
+    { t: '{0} {gibt|geben} {1} {2}.', slots: [AGENT, RECIPIENT, GIFT(['thing'])] },
+    { t: '{0} {zeigt|zeigen} {1} {2}.', slots: [AGENT, RECIPIENT, GIFT(['thing'])] },
+    { t: '{0} {kauft|kaufen} {1} {2}.', slots: [{ ...AGENT, accepts: usage.adult }, RECIPIENT, GIFT(['thing', 'food'], usage.gift)] },
+    { t: 'Ich bringe {0} {1}.', slots: [RECIPIENT, GIFT(['thing', 'food'])] },
     { t: '{0} {sucht|suchen} {1}.', slots: [AGENT, slot('acc', ['animal', 'thing'])] },
     { t: '{0} {füttert|füttern} {1}.', slots: [AGENT, slot('acc', ['animal'])] },
     { t: '{0} {hilft|helfen} {1}.', slots: [AGENT, slot('dat', ['person'])] },
-    { t: '{0} {gehört|gehören} {1}.', slots: [slot('nom', ['thing', 'animal']), slot('dat', ['person'])] },
-    { t: '{0} {gefällt|gefallen} {1}.', slots: [slot('nom', ['thing', 'animal']), slot('dat', ['person'])] },
-  ].map((f) => (f.slots.length > 1 ? { ...f, slots: f.slots.map(noKein) } : f));
+    { t: '{0} {gehört|gehören} {1}.', slots: [slot('nom', ['thing', 'animal'], { no: ['poss'] }), RECIPIENT] },
+    { t: '{0} {gefällt|gefallen} {1}.', slots: [slot('nom', ['thing', 'animal']), RECIPIENT] },
+  ].map((f) => (f.slots.length > 1 ? { ...f, slots: f.slots.map(inContext) } : f));
 
   // One kein in a sentence with several gaps already sounds odd ("Jede Oma gibt keinen Neffen ein Taxi").
-  function noKein(sl) {
-    return sl.no.includes('kein') ? sl : { ...sl, no: [...sl.no, 'kein'] };
+  // Stacking quantifiers across roles often gives an improbable reading
+  // ("Jeder Onkel zeigt allen Gästen alle Hemden"). Keep them in single gaps.
+  function inContext(sl) {
+    return { ...sl, no: [...sl.no, 'kein', 'jed', 'all', 'manch', 'solch'] };
   }
 
   // ---------- Building a sentence ----------
@@ -103,6 +108,7 @@
       if (d.plOnly && !plural) return false;
       if (d.cases && !d.cases.includes(sl.case)) return false;
       if (d.kind === 'poss' && !vocab.possessiveFits(noun, plural)) return false;
+      if (!plural && usage.personal(noun) && ['unser', 'euer'].includes(d.stem)) return false;
       return !sl.no.includes(d.kind || d.stem);
     });
   }
@@ -111,7 +117,7 @@
   function usable(sl, gender, family, source, memo) {
     if (!memo.has(sl)) memo.set(sl, {});
     const bySlot = memo.get(sl);
-    const fits = (n) => sl.cats.includes(n.cat) && !sl.except.includes(n.lemma) && !n.kinds?.some((k) => sl.noKinds.includes(k)) && (!sl.owned || n.own)
+    const fits = (n) => (!sl.accepts || sl.accepts(n)) && sl.cats.includes(n.cat) && !sl.except.includes(n.lemma) && !n.kinds?.some((k) => sl.noKinds.includes(k)) && (!sl.owned || n.own)
       && (gender === 'pl' ? n.pl : n.g === gender && n.sg) && detsFor(sl, family, gender, n).length;
     return (bySlot[gender + family + source] ||= vocab.pool(NOUNS, fits, source));
   }
