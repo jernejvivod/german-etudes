@@ -158,3 +158,24 @@ test('was, wo(r)-, wer: was after alles / das Beste / a clause, wo(r)- + preposi
   assert.doesNotMatch(gaps(persons)[0].answer, /^wo/);
   assert.deepEqual(P.tables({ kinds: ['wrelative'] }).blocks[0].answers[0].slice(0, 2), ['woran', 'worauf']);
 });
+
+test('personal and relative sentences keep toiletries out of damage, lending and high-price contexts', t => {
+  const { ankiNote, isolateStorage } = require('./helpers');
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  const cream = ankiNote('Creme, Cremes', { article: 'die', english: 'cream', headings: ['Body and Health', 'Personal Hygiene'] });
+  V.useNotes([cream]);
+  const rnd = mulberry32(41);
+  let seen = false;
+  for (let i = 0; i < 100; i++) {
+    for (const item of P.buildRound(P.defaults, rnd)) {
+      const sentence = (item.prompt?.text || '') + text(item);
+      if (item.notes?.includes(cream)) {
+        seen = true;
+        assert.doesNotMatch(sentence, /kaputt|leih|viel Geld/);
+      }
+      assert.doesNotMatch(sentence, /Baby, (dessen Auto|dem das Auto|mit dem ich oft telefoniere)/);
+    }
+  }
+  assert.ok(seen);
+});

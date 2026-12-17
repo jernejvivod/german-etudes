@@ -6,11 +6,11 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory(require('../core/cloze.js'), require('../core/declension.js'), require('../core/lexicon.js'),
-      require('../core/vocab.js'), require('../core/verbs.js'));
+      require('../core/vocab.js'), require('../core/verbs.js'), require('../core/noun-usage.js'));
   } else {
-    root.Etudes.topics.push(factory(root.Etudes.cloze, root.Etudes.declension, root.Etudes.lexicon, root.Etudes.vocab, root.Etudes.verbs));
+    root.Etudes.topics.push(factory(root.Etudes.cloze, root.Etudes.declension, root.Etudes.lexicon, root.Etudes.vocab, root.Etudes.verbs, root.Etudes.nounUsage));
   }
-})(globalThis, function (cloze, declension, lexicon, vocab, verbs) {
+})(globalThis, function (cloze, declension, lexicon, vocab, verbs, usage) {
   'use strict';
 
   const { wordGap, fillTemplate, pick, pickFresh, remember, shuffle, capitalize } = cloze;
@@ -64,7 +64,7 @@
   // A noun phrase to replace with a pronoun: frames by case, with the noun categories that fit.
   const REPLACE = {
     nom: [
-      { t: '{0} {ist|sind} kaputt.', cats: ['thing'], count: true },
+      { t: '{0} {ist|sind} kaputt.', accepts: usage.breakable, cats: ['thing'], count: true },
       { t: '{0} {wohnt|wohnen} nebenan.', cats: ['person'] },
       { t: '{0} {schmeckt|schmecken} sehr gut.', cats: ['food'] },
       { t: '{0} {schläft|schlafen} im Garten.', cats: ['animal'] },
@@ -73,7 +73,7 @@
     acc: [
       { t: 'Ich sehe {0} jeden Tag.', cats: ['person', 'animal', 'thing'] },
       { t: 'Kennst du {0}?', cats: ['person', 'animal'] },
-      { t: 'Wir kaufen {0} morgen.', cats: ['thing', 'food'] },
+      { t: 'Wir kaufen {0} morgen.', accepts: usage.product, cats: ['thing', 'food'] },
       { t: 'Ich besuche {0} am Sonntag.', cats: ['person'] },
       { t: 'Er sucht {0} schon lange.', cats: ['thing', 'animal'] },
     ],
@@ -81,18 +81,18 @@
       { t: 'Ich helfe {0} gern.', cats: ['person'] },
       { t: 'Das Buch gehört {0}.', cats: ['person'] },
       { t: 'Wir danken {0} für alles.', cats: ['person'] },
-      { t: 'Ich glaube {0} kein Wort.', cats: ['person'] },
+      { t: 'Ich glaube {0} kein Wort.', accepts: usage.adult, cats: ['person'] },
       { t: 'Der Film gefällt {0} nicht.', cats: ['person'] },
     ],
   };
 
   // Two objects, both replaced: the accusative pronoun comes first ("Ich gebe ihn ihr").
   const DOUBLE = [
-    'Ich gebe {0} {1}.',
-    'Sie zeigt {0} {1}.',
-    'Wir schenken {0} {1}.',
-    'Er bringt {0} {1}.',
-    'Ich leihe {0} {1}.',
+    { t: 'Ich gebe {0} {1}.' },
+    { t: 'Sie zeigt {0} {1}.' },
+    { t: 'Wir schenken {0} {1}.', accepts: usage.gift },
+    { t: 'Er bringt {0} {1}.' },
+    { t: 'Ich leihe {0} {1}.', accepts: usage.loan },
   ];
 
   // ---------- Reflexive pronouns ----------
@@ -154,25 +154,25 @@
   // Relative clauses: {R} = the pronoun, the case it takes and why; {sg|pl} = the verb's number.
   const CLAUSES = [
     { t: '{R} nebenan {wohnt|wohnen}', case: 'nom', cats: ['person'], why: 'it is the subject of the clause' },
-    { t: '{R} mir gestern geholfen {hat|haben}', case: 'nom', cats: ['person'], why: 'it is the subject of the clause' },
+    { t: '{R} mir gestern geholfen {hat|haben}', case: 'nom', accepts: usage.independent, cats: ['person'], why: 'it is the subject of the clause' },
     { t: '{R} im Garten {schläft|schlafen}', case: 'nom', cats: ['animal'], why: 'it is the subject of the clause' },
     { t: '{R} auf dem Tisch {liegt|liegen}', case: 'nom', cats: ['thing'], small: true, why: 'it is the subject of the clause' },
     { t: '{R} so gut {schmeckt|schmecken}', case: 'nom', cats: ['food'], why: 'it is the subject of the clause' },
     { t: '{R} ich gestern getroffen habe', case: 'acc', cats: ['person'], why: '"treffen" takes an accusative object' },
     { t: '{R} wir eingeladen haben', case: 'acc', cats: ['person'], why: '"einladen" takes an accusative object' },
-    { t: '{R} ich gekauft habe', case: 'acc', cats: ['thing', 'food'], why: '"kaufen" takes an accusative object' },
+    { t: '{R} ich gekauft habe', case: 'acc', accepts: usage.product, cats: ['thing', 'food'], why: '"kaufen" takes an accusative object' },
     { t: '{R} du suchst', case: 'acc', cats: ['thing', 'animal'], why: '"suchen" takes an accusative object' },
     { t: '{R} ich geholfen habe', case: 'dat', cats: ['person'], why: '"helfen" takes the Dativ' },
-    { t: '{R} das Auto gehört', case: 'dat', cats: ['person'], why: '"gehören" takes the Dativ' },
+    { t: '{R} das Auto gehört', case: 'dat', accepts: usage.adult, cats: ['person'], why: '"gehören" takes the Dativ' },
     { t: '{R} ich vertraue', case: 'dat', cats: ['person'], why: '"vertrauen" takes the Dativ' },
-    { t: 'mit {R} ich oft telefoniere', case: 'dat', cats: ['person'], why: '"mit" takes the Dativ' },
+    { t: 'mit {R} ich oft telefoniere', case: 'dat', accepts: usage.adult, cats: ['person'], why: '"mit" takes the Dativ' },
     { t: 'von {R} ich das Geschenk habe', case: 'dat', cats: ['person'], why: '"von" takes the Dativ' },
     { t: 'von {R} du erzählt hast', case: 'dat', cats: ['thing', 'animal', 'person'], why: '"von" takes the Dativ' },
     { t: 'auf {R} ich warte', case: 'acc', cats: ['person', 'thing'], why: '"warten auf" takes the Akkusativ' },
-    { t: 'für {R} ich viel Geld bezahlt habe', case: 'acc', cats: ['thing', 'animal'], why: '"für" takes the Akkusativ' },
-    { t: '{R} Auto vor dem Haus steht', case: 'gen', cats: ['person'], why: 'whose → Genitiv' },
+    { t: 'für {R} ich viel Geld bezahlt habe', case: 'acc', accepts: usage.valuable, cats: ['thing', 'animal'], why: '"für" takes the Akkusativ' },
+    { t: '{R} Auto vor dem Haus steht', case: 'gen', accepts: usage.adult, cats: ['person'], why: 'whose → Genitiv' },
     { t: '{R} Namen ich vergessen habe', case: 'gen', cats: ['person', 'animal'], why: 'whose → Genitiv' },
-    { t: '{R} Farbe mir gefällt', case: 'gen', cats: ['thing', 'animal'], why: 'whose → Genitiv' },
+    { t: '{R} Farbe mir gefällt', case: 'gen', accepts: usage.colour, cats: ['thing', 'animal'], why: 'whose → Genitiv' },
   ];
 
   // ---------- was, wo(r)-, wer ----------
@@ -201,7 +201,7 @@
     { prep: 'über', case: 'acc', verb: 'sich freuen über', t: 'ich mich sehr gefreut habe', cats: ['thing'], clause: 'Er hat endlich angerufen' },
     { prep: 'für', case: 'acc', verb: 'sich interessieren für', t: 'er sich interessiert', cats: ['thing', 'animal'] },
     { prep: 'an', case: 'acc', verb: 'denken an', t: 'ich oft denke', cats: ['person', 'thing'] },
-    { prep: 'von', case: 'dat', verb: 'träumen von', t: 'sie schon lange träumt', cats: ['thing'] },
+    { prep: 'von', case: 'dat', verb: 'träumen von', t: 'sie schon lange träumt', accepts: usage.valuable, cats: ['thing'] },
     { prep: 'über', case: 'acc', verb: 'sprechen über', t: 'wir gestern gesprochen haben', cats: ['person', 'thing', 'animal'] },
     { prep: 'mit', case: 'dat', verb: 'rechnen mit', t: 'niemand gerechnet hat', cats: [], clause: 'Im Mai hat es geschneit' },
     { prep: 'vor', case: 'dat', verb: 'Angst haben vor', t: 'er Angst hat', cats: ['animal', 'person'] },
@@ -262,8 +262,8 @@
 
   // "Das ist der Bus, auf den ich warte." — after a noun, the preposition + der / die / das; for people never wo(r)-.
   function prepNounItem(source, rnd, recent) {
-    const clause = pickFresh(PREP_CLAUSES.filter((c) => nounsFor(c.cats, { source }).length), recent, (c) => c.t, rnd);
-    const noun = vocab.pickNoun(nounsFor(clause.cats, { source }), rnd, { recent });
+    const clause = pickFresh(PREP_CLAUSES.filter((c) => nounsFor(c.cats, { source, accepts: c.accepts }).length), recent, (c) => c.t, rnd);
+    const noun = vocab.pickNoun(nounsFor(clause.cats, { source, accepts: clause.accepts }), rnd, { recent });
     const plural = choosePlural(noun, rnd);
     const gender = plural ? 'pl' : noun.g;
     const answer = `${clause.prep} ${RELATIVE[gender][CASES.indexOf(clause.case)]}`;
@@ -327,9 +327,9 @@
   ].map((f) => ({ ...f, verb: verbs.verb(f.v) }));
 
   // What is owned: small things, or family members and friends.
-  function owned(what, source) {
+  function owned(what, source, accepts) {
     const fits = what === 'thing'
-      ? (n) => n.cat === 'thing' && n.sg && !n.mass && !n.big && n.own
+      ? (n) => n.cat === 'thing' && n.sg && !n.mass && usage.portable(n) && n.own && (!accepts || accepts(n))
       : (n) => n.cat === 'person' && n.sg && (n.family || n.mine);
     return vocab.pool(NOUNS, fits, source);
   }
@@ -343,7 +343,7 @@
       return { text: name, key: OWNER_OF_GENDER[g], person: '3sg', who: name };
     }
     // Grown-ups only: "Das Baby vergisst seine Jacke" is no sentence anyone says.
-    const people = nounsFor(['person'], { source }).filter((n) => !n.child);
+    const people = nounsFor(['person'], { source, accepts: usage.adult });
     if (r < 0.6 && people.length) {
       const noun = vocab.pickNoun(people, rnd);
       const plural = !!noun.pl && rnd() < 0.3;
@@ -387,7 +387,7 @@
     const vehicle = caseKey === 'dat' && rnd() < 0.4;
     const pool = vehicle
       ? vocab.pool(NOUNS, (n) => n.sg && n.kinds?.includes('vehicle') && n.own, source)
-      : owned(caseKey === 'dat' ? 'family' : 'thing', source);
+      : owned(caseKey === 'dat' ? 'family' : 'thing', source, caseKey === 'acc' ? usage.loan : null);
     const noun = vocab.pickNoun(pool, rnd, { recent });
     const plural = !vehicle && !!noun.pl && !noun.onlyOne && rnd() < 0.25;
     const gender = plural ? 'pl' : noun.g;
@@ -430,9 +430,9 @@
 
   // Nouns of the categories with a singular (count: countable only; gift: something small enough to hand over or put on a
   // table — no lorry or bus).
-  function nounsFor(cats, { count = false, gift = false, source = 'builtin', exclude = [] } = {}) {
+  function nounsFor(cats, { count = false, gift = false, accepts, source = 'builtin', exclude = [] } = {}) {
     const fits = (n) => cats.includes(n.cat) && n.sg && !(count && n.mass) && !exclude.includes(n.lemma)
-      && !(gift && n.big);
+      && (!gift || usage.portable(n)) && (!accepts || accepts(n));
     return vocab.pool(NOUNS, fits, source);
   }
 
@@ -482,9 +482,9 @@
   }
 
   function replaceItem(caseKey, source, rnd, recent) {
-    const frames = REPLACE[caseKey].filter((f) => nounsFor(f.cats, { count: f.count, source }).length);
+    const frames = REPLACE[caseKey].filter((f) => nounsFor(f.cats, { count: f.count, accepts: f.accepts, source }).length);
     const frame = pick(frames, rnd);
-    const noun = vocab.pickNoun(nounsFor(frame.cats, { count: frame.count, source }), rnd, { recent });
+    const noun = vocab.pickNoun(nounsFor(frame.cats, { count: frame.count, accepts: frame.accepts, source }), rnd, { recent });
     const plural = choosePlural(noun, rnd);
     const gender = plural ? 'pl' : noun.g;
     const answer = THIRD_PERSON[gender][caseKey];
@@ -501,9 +501,9 @@
   }
 
   function doubleItem(source, rnd, recent) {
-    const t = pick(DOUBLE, rnd);
-    const person = vocab.pickNoun(nounsFor(['person'], { source }), rnd, { recent });
-    const thing = vocab.pickNoun(nounsFor(['thing'], { count: true, gift: true, source, exclude: [person.lemma] }), rnd);
+    const { t, accepts } = pick(DOUBLE, rnd);
+    const person = vocab.pickNoun(nounsFor(['person'], { source, accepts: usage.independent }), rnd, { recent });
+    const thing = vocab.pickNoun(nounsFor(['thing'], { count: true, gift: true, accepts, source, exclude: [person.lemma] }), rnd);
     const personPl = choosePlural(person, rnd);
     const dat = THIRD_PERSON[personPl ? 'pl' : person.g].dat;
     const acc = THIRD_PERSON[thing.g].acc;
@@ -521,7 +521,7 @@
   function reflexiveItem(caseKey, source, rnd) {
     const entry = pick(REFLEXIVE_VERBS.filter((e) => e.case === caseKey), rnd);
     // A person from the deck now and then ("Meine Tante freut sich …"); otherwise a pronoun, mostly ich / du.
-    const people = rnd() < 0.15 ? nounsFor(['person'], { source }) : [];
+    const people = rnd() < 0.15 ? nounsFor(['person'], { source, accepts: usage.adult }) : [];
     const noun = people.length ? vocab.pickNoun(people, rnd) : null;
     const plural = noun ? choosePlural(noun, rnd) : false;
     const key = noun ? (plural ? 'siePl' : 'er') : pick(REFLEXIVE_SUBJECTS, rnd);
@@ -542,7 +542,7 @@
   }
 
   function relativeItem(caseKey, source, rnd, recent) {
-    const nouns = (c) => nounsFor(c.cats, { source, gift: c.small });
+    const nouns = (c) => nounsFor(c.cats, { source, gift: c.small, accepts: c.accepts });
     const clause = pick(CLAUSES.filter((c) => c.case === caseKey && nouns(c).length), rnd);
     const noun = vocab.pickNoun(nouns(clause), rnd, { recent });
     const plural = choosePlural(noun, rnd);
