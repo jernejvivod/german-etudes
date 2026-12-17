@@ -268,13 +268,18 @@
       const order = byLeastRecent('sentences', ready.map((r) => r.topic));
       const counts = shares(order.map((t) => t.id), settings.length);
       const extraIds = order.filter((t, i) => counts[i] > counts[counts.length - 1]).map((t) => t.id);
-      const groups = order.map((t, i) => {
-        if (!counts[i]) return [];
+      // Draw mixed transformation topics last, so they can avoid source material
+      // already in this review. Keep the original shares and interleaving order.
+      const groups = order.map(() => []);
+      function draw(t, i) {
+        if (!counts[i]) return;
         const own = { ...byId.get(t.id).settings, length: counts[i] };
         for (const opt of t.options) if ('daily' in opt) own[opt.key] = opt.daily; // My Anki words, whatever was saved
-        const step = t.sentences(own, counts[i], rnd);
-        return step.items.map((item) => ({ ...item, topic: t.id, topicTitle: t.title, hint: step.hint ?? '', hideTags: !!step.hideTags }));
-      });
+        const step = t.reviewSentences ? t.reviewSentences(own, counts[i], rnd, groups.flat()) : t.sentences(own, counts[i], rnd);
+        groups[i] = step.items.map((item) => ({ ...item, topic: t.id, topicTitle: t.title, hint: step.hint ?? '', hideTags: !!step.hideTags }));
+      }
+      order.forEach((t, i) => { if (!t.reviewSentences) draw(t, i); });
+      order.forEach((t, i) => { if (t.reviewSentences) draw(t, i); });
       return [{
         type: 'drill',
         label: 'Daily review',

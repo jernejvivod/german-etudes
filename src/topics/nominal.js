@@ -124,11 +124,18 @@
 
   const ARTICLE = { m: 'der', f: 'die', n: 'das' };
 
-  function buildItem(direction, entry, rnd, { hints = true, source = 'builtin' } = {}) {
-    const who = entry.clause.includes('{S}') ? pick(entry.subjects || ['ich', 'er', 'sie', 'wir'], rnd) : null;
+  const subjectsFor = entry => entry.clause.includes('{S}') ? entry.subjects || ['ich', 'er', 'sie', 'wir'] : [null];
+
+  function formsFor(entry, who) {
     const group = verbGroup(entry.v, entry.tense, who ? PEOPLE[who][1] : entry.person);
     const lead = entry.clause.replace('{S}', who ? PEOPLE[who][0] : '');
     const phrase = phraseFor(entry, who);
+    return { group, lead, phrase };
+  }
+
+  function buildItem(direction, entry, rnd, { hints = true, source = 'builtin' } = {}) {
+    const who = entry.clause.includes('{S}') ? pick(subjectsFor(entry), rnd) : null;
+    const { group, lead, phrase } = formsFor(entry, who);
 
     let tokens;
     let prompt;
@@ -269,5 +276,6 @@
     ],
 
     DIRECTIONS, ENTRIES, CONNECTORS, buildItem, buildRound, phraseFor, verbGroup, tables,
+    subjectsFor, formsFor, explain, noteOf,
   };
 });
