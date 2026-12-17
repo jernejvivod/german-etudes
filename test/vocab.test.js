@@ -656,8 +656,10 @@ test('strong neuter adjective slots can use learned abstract nouns across cases'
   }
 });
 
-test('adjective rounds reserve learned mass nouns for strong singular cells', t => {
+test('adjective rounds and game cues reserve learned mass nouns for strong singular cells', t => {
   const A = require('../src/topics/adjectives.js');
+  const { fromTable } = require('../src/core/questions.js');
+  const { adapt } = require('../src/core/cues.js');
   t.after(() => V.useNotes(NOTES));
   V.forget();
   const mass = ['Mut', 'Respekt', 'Stolz', 'Humor'].map(w => note('der', w, '', ['People', 'Character Traits']));
@@ -669,4 +671,9 @@ test('adjective rounds reserve learned mass nouns for strong singular cells', t 
   const items = A.buildRound(settings, rnd);
   const strong = items.filter(i => i.variant === 'strong' && i.gender === 'm');
   assert.deepEqual(new Set(strong.map(i => i.noun)), new Set(mass.map(m => m.word)));
+  const { table } = A.table(settings);
+  const used = new Set();
+  const cues = fromTable(A.id, table).filter(q => q.group === 'strong' && q.c === 0)
+    .map(q => V.withNouns(() => adapt(A, table, settings, 'hybrid', q, rnd), used));
+  assert.deepEqual(new Set(cues.flatMap(q => q.notes)), new Set(mass));
 });
