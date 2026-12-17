@@ -99,3 +99,25 @@ test('kein only in one-gap sentences, jeder never as an object', () => {
     assert.ok(!der.parts.some((p) => p.stem === 'jed' && p.case === 'acc'), text(der));
   }
 });
+
+test('Anki notes stay available in neutral sentences, outside price, purchase and damage frames', t => {
+  const V = require('../src/core/vocab');
+  const { ankiNote, isolateStorage } = require('./helpers');
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  const card = ankiNote('Notiz, Notizen', { article: 'die', english: 'note', headings: ['Career', 'Office Activities and Equipment'] });
+  V.useNotes([card]);
+  let seen = false;
+  const rnd = mulberry32(41);
+  for (let i = 0; i < 80; i++) {
+    for (const item of D.buildRound(D.defaults, rnd)) {
+      if (item.notes.includes(card)) {
+        seen = true;
+        assert.doesNotMatch(text(item), /Preis|kauf|kaputt/);
+      }
+      assert.doesNotMatch(text(item), /(?:Auto|Haus) .*Babys?/);
+      if (item.parts.length > 1) assert.ok(item.parts.every(p => !['jed', 'all', 'manch', 'solch'].includes(p.stem)));
+    }
+  }
+  assert.ok(seen);
+});
