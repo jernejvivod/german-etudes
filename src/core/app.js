@@ -803,10 +803,11 @@
 
     if (hidesTags(item)) renderTags(item, true);
 
+    const solution = item.feedback?.(item, grades) ?? item;
     const answer = el('p', 'answer');
-    answer.append(answerFragment(item));
+    answer.append(answerFragment(solution));
     const verdict = el('p', `verdict ${allOk ? 'ok' : 'bad'}`, allOk ? '✓ Richtig' : '✗ Not quite');
-    const spoken = cloze.text(item);
+    const spoken = cloze.text(solution);
     if (!voice) pickVoice(); // a browser's voices may load only after the page
     if (voice) {
       const listen = el('button', 'ghost listen', '🔊 Listen');
@@ -816,7 +817,7 @@
       listen.addEventListener('click', () => speak(spoken));
       verdict.append(listen);
     }
-    $('feedback').replaceChildren(verdict, answer, el('p', 'why', item.explain));
+    $('feedback').replaceChildren(verdict, answer, el('p', 'why', solution.explain));
     $('feedback').hidden = false;
     if (speakingOn) speak(spoken);
 

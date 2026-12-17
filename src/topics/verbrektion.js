@@ -38,8 +38,74 @@
     { value: 'fixed', label: 'Fixed prepositions' },
   ];
 
-  function person(pool, rnd) {
-    const noun = vocab.pickNoun(pool, rnd);
+  // The general noun parser skips cards like "Arzt, die Ärztin, Ärzte".
+  // Use only reviewed pairs here, with one gender per note per round.
+  const roles = [
+    ['Arzt', 'Ärztin'], ['Chef', 'Chefin'], ['Fahrer', 'Fahrerin'], ['Koch', 'Köchin'],
+    ['Verkäufer', 'Verkäuferin'], ['Berater', 'Beraterin'], ['Lehrer', 'Lehrerin'],
+    ['Freund', 'Freundin'], ['Nachbar', 'Nachbarin', 'Nachbarn'], ['Kollege', 'Kollegin', 'Kollegen'],
+    ['Student', 'Studentin', 'Studenten'], ['Patient', 'Patientin', 'Patienten'],
+  ];
+
+  function pairedRoles(rnd) {
+    const result = [];
+    for (const [m, f, oblique = m] of roles) {
+      const note = vocab.noteFor(m);
+      if (!note) continue;
+      const word = vocab.parseWord(note);
+      if (word.g !== 'm' || word.messy || !word.pos.startsWith('n') ||
+          !word.alts.some(([name, g]) => name === f && g === 'f')) continue;
+      const female = rnd() < 0.5;
+      const lemma = female ? f : m;
+      const stem = female ? f : oblique;
+      const noun = people.find(n => n.lemma === lemma) ||
+        { lemma, g: female ? 'f' : 'm', sg: [lemma, stem, stem], adjs: ['freundlich', 'nett'] };
+      result.push({ ...noun, note });
+    }
+    return result;
+  }
+
+  // Reserve two out of three person slots for other roles, even in a family-only deck.
+  function peopleForRound(source, rnd, first) {
+    const family = [];
+    const others = new Map(people.map(n => [n.lemma, n]));
+    if (source === 'anki') {
+      for (const n of vocab.nouns) {
+        if (n.cat !== 'person' || !n.sg || !usage.adult(n)) continue;
+        // These need a more specific context than a generic recipient.
+        if (['Mama', 'Oma', 'Opa', 'Typ', 'Zwilling', 'Enkelkind', 'Witwe', 'Witwer', 'Braut', 'Bräutigam'].includes(n.lemma)) continue;
+        if (n.family || ['Ehemann', 'Ehefrau'].includes(n.lemma)) family.push(n);
+        else others.set(n.lemma, n);
+      }
+      for (const n of pairedRoles(rnd)) others.set(n.lemma, n);
+    }
+    const nonFamily = [...others.values()];
+    const used = new Set(first ? [first.lemma] : []);
+    let slot = Math.floor(rnd() * 3);
+    return () => {
+      const relatives = family.filter(n => !used.has(n.lemma));
+      const pool = slot++ % 3 === 0 && relatives.length ? relatives : nonFamily;
+      const fresh = pool.filter(n => !used.has(n.lemma));
+      const noun = vocab.pickNoun(fresh.length ? fresh : pool, rnd);
+      used.add(noun.lemma);
+      return person(noun, rnd);
+    };
+  }
+
+  // Draw each opening once per cycle. The contrast pair deliberately shares one.
+  function openings(rnd) {
+    const starts = ['Ich möchte', 'Wir sollten', 'Du kannst', 'Jonas wollte', 'Lea muss',
+      'Vielleicht kann ich', 'Morgen werde ich', 'Wir könnten', 'Heute will er', 'Du wolltest'];
+    let remaining = [];
+    let last;
+    return () => {
+      if (!remaining.length) remaining = shuffle(starts, rnd);
+      last = remaining.at(-1) === last ? remaining.shift() : remaining.pop();
+      return last;
+    };
+  }
+
+  function person(noun, rnd) {
     const plural = !!noun.pl && !noun.onlyOne && rnd() < 0.25;
     const mine = noun.family || ((noun.mine || (noun.anki && noun.own)) && rnd() < 0.5);
     const adjs = noun.anki ? usage.adjectives(noun) : noun.adjs || ['jung', 'nett'];
@@ -53,7 +119,20 @@
     if (alts.length) gap.alts = alts;
     return {
       patternKey: pattern.key, prompt, tokens: [before, gap, after], tags: [], explain,
+      ...(alts.length && { feedback: alternativeFeedback }),
       notes: [...vocab.notesOf(...notes), ...(pattern.note ? [pattern.note] : [])],
+    };
+  }
+
+  // Use the accepted spelling (including noun capitals) for display and speech.
+  // Keep the original solution intact for retries and explain the other construction.
+  function alternativeFeedback(item, [{ gap, value, ok }]) {
+    const match = ok && gap.alts.find(a => cloze.normalize(a) === cloze.normalize(value));
+    if (!match) return { ...item, explain: item.explain + ' · Also valid here — ' + gap.alts.join(' / ') };
+    return {
+      ...item,
+      tokens: item.tokens.map(t => t === gap ? { ...gap, answer: match } : t),
+      explain: '“' + gap.answer + '” also works here (' + item.explain + ').',
     };
   }
 
@@ -61,8 +140,9 @@
 
   function buildItem(pattern, object, start) {
     const { verb, case: c } = pattern;
+    const complement = verb === 'widerstehen' ? 'einer Sache' : c === 'dat' ? 'jemandem' : 'jemanden';
     return item(pattern, cue(pattern, object), start + ' _ ' + verb + '.', phrase(object, c),
-      (c === 'dat' ? 'jemandem ' : 'jemanden ') + verb + ' · ' + CASE_LABELS[c], [object.noun]);
+      complement + ' ' + verb + ' · ' + CASE_LABELS[c], [object.noun]);
   }
 
   function pronoun(object, c) {
@@ -104,13 +184,13 @@
     return [expanded];
   }
 
-  function fixedItem(pattern, object, person) {
+  function fixedItem(pattern, object, person, opening = 'Ich möchte') {
     const { prep, case: c, key } = pattern;
     const [answer, ...alts] = forms(object, prep, c);
     if (person) {
       const asking = prep === 'um';
       const first = phrase(person, asking ? 'acc' : 'dat') + ' ';
-      const frame = asking ? 'Ich möchte _ bitten.' : 'Ich möchte _ danken.';
+      const frame = opening + (asking ? ' _ bitten.' : ' _ danken.');
       const rule = asking ? 'jemanden um etwas bitten' : 'jemandem für etwas danken';
       return item(pattern, pairCue(person, object), frame, first + answer, rule + ' · ' + key,
         [person.noun], alts.map(a => first + a));
@@ -144,23 +224,30 @@
     if (!constructions.length) throw new Error('Choose at least one construction.');
     const items = [];
     let direct = patterns;
+    const start = openings(rnd);
+    let first;
     if (standalone && constructions.length === 1 && constructions[0] === 'direct' && n >= 2) {
       const pair = pick([['helfen', 'unterstützen'], ['antworten', 'anrufen'], ['zuhören', 'hören']], rnd);
-      const object = { noun: pick(simple, rnd) };
+      first = pick(simple, rnd);
+      const object = { noun: first };
+      const opening = start();
       for (const verb of shuffle(pair, rnd)) {
-        const item = buildItem(patterns.find(p => p.verb === verb), object, 'Ich möchte');
+        const item = buildItem(patterns.find(p => p.verb === verb), object, opening);
         item.prompt.label = 'Nominativ';
         items.push(item);
       }
       direct = patterns.filter(p => !pair.includes(p.verb));
     }
-    const pool = vocab.pool(people, n => n.cat === 'person' && n.sg && usage.adult(n)
-      && !['Mama', 'Oma', 'Opa', 'Typ', 'Zwilling', 'Enkelkind'].includes(n.lemma), source);
-    const nextPerson = () => person(pool, rnd);
+    const nextPerson = peopleForRound(source, rnd, first);
+    const usedThings = [];
+    function nextThing(things) {
+      const noun = cloze.pickFresh(things, usedThings, x => x, rnd);
+      usedThings.push(noun);
+      return thing(noun);
+    }
     const nextDirect = drawFrom(direct, source, rnd);
     const nextTwo = drawFrom([...complements.objects, complements.question], source, rnd);
     const nextFixed = drawFrom(complements.fixedPatterns, source, rnd);
-    const start = () => pick(['Ich möchte', 'Wir sollten', 'Du kannst'], rnd);
     const parts = [];
     while (parts.length < n - items.length) parts.push(...shuffle(constructions, rnd));
     let replace = pick(['person', 'thing'], rnd);
@@ -168,15 +255,20 @@
     for (const part of order) {
       if (part === 'fixed') {
         const p = nextFixed();
-        const object = p.things.length ? thing(pick(p.things, rnd)) : nextPerson();
+        const object = p.things.length ? nextThing(p.things) : nextPerson();
         const both = constructions.includes('nouns') && ['bitten um + Akk', 'danken für + Akk'].includes(p.key);
-        items.push(fixedItem(p, object, both ? nextPerson() : null));
+        items.push(both ? fixedItem(p, object, nextPerson(), start()) : fixedItem(p, object));
       } else if (part === 'direct') {
         const p = nextDirect();
-        items.push(buildItem(p, nextPerson(), p.verb === 'schaden' ? 'Das könnte' : start()));
+        if (p.verb === 'widerstehen') {
+          const object = nextThing(['die Versuchung', 'das Angebot', 'der Duft']);
+          items.push(buildItem(p, object, 'Ich konnte'));
+        } else {
+          items.push(buildItem(p, nextPerson(), p.verb === 'schaden' ? 'Das könnte' : start()));
+        }
       } else {
         const p = nextTwo(p => part === 'nouns' || p.key !== complements.question.key);
-        items.push(twoObjects(p, nextPerson(), thing(pick(p.things, rnd)), part === 'one' ? replace : part, start()));
+        items.push(twoObjects(p, nextPerson(), nextThing(p.things), part === 'one' ? replace : part, start()));
         if (part === 'one') replace = replace === 'person' ? 'thing' : 'person';
       }
     }

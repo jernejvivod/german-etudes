@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const topic = require('../src/topics/verbrektion.js');
 const patterns = require('../src/core/verb-patterns.js');
 const { NOUNS } = require('../src/core/lexicon.js');
-const { gaps, isCorrectGap, text } = require('../src/core/cloze.js');
+const { gaps, grade, isCorrectGap, text } = require('../src/core/cloze.js');
 const { mulberry32, ankiNote, isolateStorage } = require('./helpers.js');
 const { objects, question, fixedPatterns } = require('../src/core/complements.js');
 const { patternKey } = require('../anki.js');
@@ -148,4 +148,63 @@ test('mixed complements grade the person and the requested thing together', () =
     const items = topic.sentences({ constructions: [part] }, 30, mulberry32(9)).items;
     assert.ok(items.every(i => i.patternKey !== question.key));
   }
+});
+
+test('rotate openings over long rounds and keep the deliberate opening contrast', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const build = constructions => topic.sessions[0].build({ ...topic.defaults, length: 30, constructions }, mulberry32(seed))[0].items;
+    const starts = build(['both']).map(i => i.tokens[0]);
+    for (let i = 0; i < starts.length; i += 10) assert.equal(new Set(starts.slice(i, i + 10)).size, 10);
+    assert.ok(starts.every((s, i) => s !== starts[i - 1]));
+    const direct = build(['direct']);
+    assert.equal(direct[0].tokens[0], direct[1].tokens[0]);
+    assert.notEqual(direct[1].tokens[0], direct[2].tokens[0]);
+    const mixed = build(topic.defaults.constructions);
+    assert.ok(mixed.filter(i => text(i).startsWith('Ich möchte ')).length <= 3);
+  }
+});
+
+test('a family-heavy deck still rotates in unrelated people without repeating the same relative', () => {
+  const relatives = ['Bruder', 'Vater', 'Onkel', 'Cousin', 'Schwager', 'Neffe', 'Sohn', 'Großvater', 'Enkel']
+    .map(word => ankiNote(word, { article: 'der', english: 'relative', headings: ['People', 'Social Relationships', 'Family'] }));
+  vocab.useNotes(relatives);
+  for (let seed = 1; seed <= 20; seed++) {
+    const items = vocab.withNouns(() => topic.sentences({ ...topic.defaults, constructions: ['nouns'] }, 10, mulberry32(seed)).items);
+    const used = items.flatMap(i => i.notes);
+    assert.ok(used.length === 3 || used.length === 4);
+    assert.equal(new Set(used).size, used.length);
+    assert.ok(items.every((i, j) => !j || !i.notes.length || !items[j - 1].notes.length));
+  }
+});
+
+test('reviewed paired roles use either gender, with correct oblique stems and no unlearnt notes', () => {
+  const patient = ankiNote('Patient, die Patientin, Patienten', { article: 'der' });
+  const unlearnt = ankiNote('Arzt, die Ärztin, Ärzte', { article: 'der', dueIn: null });
+  vocab.useNotes([patient, unlearnt]);
+  const seen = new Set();
+  for (let seed = 1; seed <= 20; seed++) {
+    const items = vocab.withNouns(() => topic.sentences({ ...topic.defaults, constructions: ['nouns'] }, 10, mulberry32(seed)).items);
+    const roles = items.filter(i => i.notes.includes(patient));
+    assert.equal(roles.length, 1);
+    const answer = gaps(roles[0])[0].answer;
+    assert.match(answer, /^(dem (?:\w+ )?Patienten|der (?:\w+ )?Patientin) /);
+    seen.add(answer.split(' ')[0]);
+    assert.ok(items.every(i => !i.notes.includes(unlearnt)));
+  }
+  assert.equal(seen.size, 2);
+});
+
+test('feedback follows the accepted answer and retains the original target for retries', () => {
+  const solution = (item, value) => item.feedback(item, grade(item, [value]));
+  const make = (key, noun) => topic.fixedItem(fixedPatterns.find(p => p.key === key), topic.thing(noun));
+  const reform = make('diskutieren über + Akk', 'die Reform');
+  const alt = solution(reform, '  die   reform ');
+  assert.equal(text(alt), 'Wir haben lange die Reform diskutiert.');
+  assert.match(alt.explain, /über die Reform.*also works/);
+  assert.equal(text(reform), 'Wir haben lange über die Reform diskutiert.');
+  assert.equal(text(solution(reform, 'der Reform')), text(reform));
+  assert.match(solution(reform, 'über die Reform').explain, /Also valid here.*die Reform/);
+  const course = make('teilnehmen an + Dat', 'der Kurs');
+  assert.match(text(solution(course, 'an dem Kurs')), /an dem Kurs/);
+  assert.match(solution(course, 'an dem Kurs').explain, /am Kurs/);
 });
