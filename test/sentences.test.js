@@ -84,8 +84,8 @@ test('a topic\'s Start round has the same sentences as sentences() with its leng
     for (const seed of [1, 2]) {
       const drill = t.sessions[0].build(settings, mulberry32(seed)).find((s) => s.type === 'drill');
       const own = t.sentences(settings, length, mulberry32(seed));
-      if (t.id === 'adjectives') {
-        // Its round has its own order; the step is the same but for the sentences.
+      if (t.id === 'adjectives' || t.id === 'verbrektion') {
+        // Standalone rounds have their own ordering or opening pair; the step is the same but for the sentences.
         assert.deepEqual({ ...drill, items: drill.items.length }, { ...own, items: own.items.length });
       } else assert.deepEqual(drill, own, `${t.id}, seed ${seed}`);
     }
