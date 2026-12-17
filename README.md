@@ -1,12 +1,16 @@
 # German Etudes
 
-Short daily German grammar drills in a desktop app (Electron): adjective endings, the passive voice, prepositions, articles, pronouns, verb forms, word order, nominalisation, Verbrektion, Substantivdeklination and Funktionsverbgefüge.
+Short daily German grammar drills in a desktop app (Electron): adjective endings, the passive voice, prepositions, articles, pronouns, verb forms, word order, nominalisation, Verbrektion, Substantivdeklination, Satzumformungen and Funktionsverbgefüge.
 
 **Verbrektion** mixes five constructions. Select just **Direct objects** for the opening contrast (*dem neuen Kollegen helfen* vs. *den neuen Kollegen unterstützen*). Add **Fixed prepositions** to decide when you need a preposition (*mit dem neuen Kollegen sprechen*). For two objects, write both in neutral order in a single gap. **Two nouns** asks for *dem Mann das Buch*, **One pronoun** for *ihm das Buch* or *es dem Mann*, and **Two pronouns** for *es ihm*. The prompt marks which nouns to replace. Where several constructions fit, feedback shows and reads your accepted version and explains the alternative.
 
 Mark each construction separately in Progress. Earlier Verbrektion marks count for direct objects only. **My Anki words** favours learnt Langenscheidt verbs and people. The drill rotates openings and limits relatives to about one in three people. It also recognises selected paired cards such as *Arzt, die Ärztin, Ärzte*. Fixed prepositions use the full expression and case from *Präpositionen* or *Feste Verbindungen*, so *sich freuen auf* and *sich freuen über* are separate. The settings show the number of matching learnt patterns. Built-in practice works without either deck.
 
 **Substantivdeklination** asks for the definite article and noun. Given *das Kind · Plural* and *Wir spielen mit ___*, type *den Kindern*. Infer the case from the sentence. After checking, you see the case and the rule. Practise weak masculine nouns, mixed nouns and exceptions, genitive endings, or plurals. Mark each group separately for sentences and tables in Progress. **My Anki words** prioritises learnt Langenscheidt nouns that match the built-in examples. The table and games use fixed examples.
+
+**Satzumformungen** gives you a source sentence and a target construction. Type the whole missing phrase or clause. For *Obwohl er müde ist, arbeitet er weiter.* and the target *trotzdem*, complete *Er ist müde. ___* with *Trotzdem arbeitet er weiter*. Keep the original words where possible. Each task checks a set of accepted rewrites.
+
+Mix 13 groups or select them individually. They cover voice changes, passive alternatives, nominalisation in both directions, connectors, conditional inversion, infinitives, purpose clauses, participial attributes, reported speech, unreal wishes and modal passives. **My Anki words first** favours examples with matching learnt Langenscheidt cards. Mark groups in Progress for Daily review. The separate **Passive challenge** uses pairs. First rewrite an active sentence in the passive, then change the tense of the same passive sentence. A ten-sentence round gives you five pairs.
 
 With the *My Anki words* option, the drills use the words you have learnt in the Anki deck *Langenscheidt Basic German Vocabulary*. They favour the hard words (many lapses, low ease) that are due today or soon. The app only reads a snapshot of the collection and never changes it.
 

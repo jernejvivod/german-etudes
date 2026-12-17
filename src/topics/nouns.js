@@ -176,12 +176,6 @@
     return change + (forms.dat === forms.nom ? ' · No extra -n after plural -n or -s.' : ' → ' + forms.dat + ' · Add -n in the dative plural.');
   }
 
-  // Display and read the accepted variant while preserving noun capitalisation.
-  function feedback(item, [{ gap, value, ok }]) {
-    const match = ok && gap.alts.find(a => cloze.normalize(a) === cloze.normalize(value));
-    return match ? { ...item, tokens: item.tokens.map(t => t === gap ? { ...gap, answer: match } : t) } : item;
-  }
-
   function buildItem(entry, kind, c, frame) {
     const [answer, ...alts] = answers(entry, kind, c);
     const [before, after] = frame.split('_');
@@ -191,7 +185,7 @@
       tokens: [before, cloze.gap('phrase', 'Definite article and noun', '', answer, { alts }), after],
       tags: [], notes: vocab.notesOf(entry),
       explain: CASE_LABELS[c] + ' · ' + rule(entry, kind, c),
-      feedback,
+      feedback: cloze.variantFeedback,
     };
   }
 

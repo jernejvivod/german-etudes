@@ -44,6 +44,10 @@ Offer modes next to the relevant exercises. Keep the existing Start and table-on
 - Keep state transitions testable without the DOM. Reuse `mistakes.js` where suitable, `store.js` for local records and existing Electron screens for input. Inject a clock. Count only first attempts, exclude feedback time and keep retries out of Anki results. Compare records only within the same mode, scope and round size.
 - Run `npm test`. Extend the seeded tests in `test/daily-tables.test.js` and Electron coverage in `test/e2e/`. Use `npm run start:clean` for manual checks.
 
+## Passive challenge
+
+Open **Satzumformungen** and choose **Passive challenge** ([#33](https://github.com/jernejvivod/german-etudes/issues/33)). Each pair starts with an active sentence. Keep any named agent in the passive, then change the tense of the corrected sentence. The challenge shares its answer forms, corrections and mistake retries with the mixed drill. Only the first item of each pair counts towards Anki word rotation.
+
 ## Follow-up backlog in recommended order
 
 | Mode or feature | First playable scope | Main constraint |
@@ -54,7 +58,6 @@ Offer modes next to the relevant exercises. Keep the existing Start and table-on
 | [#30](https://github.com/jernejvivod/german-etudes/issues/30) Falling Words | Classify descending prepositions with A, D, G or W | Support adjustable speed and reduced motion. Two-way classification differs from choosing case in a sentence. |
 | [#31](https://github.com/jernejvivod/german-etudes/issues/31) Fehlerjagd | Correct one controlled ending error or accept a correct sentence | Include clean examples and reject ambiguous mutations. Later reuse real errors. |
 | [#32](https://github.com/jernejvivod/german-etudes/issues/32) Sentence Builder | Assemble clauses with weil, deshalb and fronted subordinate clauses | Reuse Satzstellung. Constrain prompts or accept alternative valid orders. |
-| [#33](https://github.com/jernejvivod/german-etudes/issues/33) Transformation | Active to process passive, then tense changes | Check agreement, tense and preservation of meaning. Later add nominalisation, reported speech and Konjunktiv II. |
 | [#34](https://github.com/jernejvivod/german-etudes/issues/34) Matching Pairs | Pair Funktionsverbgefüge with their verbs | Accept all valid matches, including repeated verbs. Keep recognition practice supplemental. |
 
 After the first release, compare performance on unseen sentence prompts with table recall. If only game scores improve, prioritise contextual practice before adding more modes.

@@ -24,10 +24,17 @@
     return /^[0∅/]?$/.test(v) ? '' : v;
   }
 
+  // A rewrite may include the punctuation already printed just after the gap.
+  function withoutPunctuation(gap, input) {
+    if (!gap.punctuation) return input;
+    const text = String(input ?? '').trim();
+    return text.endsWith(gap.punctuation) ? text.slice(0, -1).trimEnd() : text;
+  }
+
   // Accepts the bare answer ("er") or prefix + answer ("der"), for the answer and each alternative.
   function isCorrectGap(gap, input) {
     if (gap.exact) return [gap.answer, ...(gap.alts || [])].includes(String(input || '').trim().replace(/\s+/g, ' '));
-    const v = normalize(input);
+    const v = normalize(withoutPunctuation(gap, input));
     return [gap.answer, ...(gap.alts || [])].some((a) => {
       const answer = a.toLowerCase();
       return v === answer || (v !== '' && v === (gap.prefix + a).toLowerCase());
@@ -49,7 +56,15 @@
 
   // Grades the values typed into an item's gaps, in token order.
   function grade(item, values) {
-    return gaps(item).map((gap, i) => ({ gap, value: values[i], ok: isCorrectGap(gap, values[i]) }));
+    return gaps(item).map((gap, i) => ({
+      gap, value: withoutPunctuation(gap, values[i]), ok: isCorrectGap(gap, values[i]),
+    }));
+  }
+
+  // Single-phrase drills display and read the accepted variant with its German capitalisation.
+  function variantFeedback(item, [{ gap, value, ok }]) {
+    const match = ok && gap.alts?.find(a => normalize(a) === normalize(value));
+    return match ? { ...item, tokens: item.tokens.map(t => t === gap ? { ...gap, answer: match } : t) } : item;
   }
 
   // An ending as shown to the learner: "-er", or "-∅" for no ending.
@@ -198,7 +213,7 @@
   }
 
   return {
-    normalize, isCorrectGap, gap, wordGap, clean, gaps, grade, display, correction, solved, text, typed,
+    normalize, isCorrectGap, gap, wordGap, clean, gaps, grade, variantFeedback, display, correction, solved, text, typed,
     capitalize, capitalizeFirst, fillTemplate, fillSlots, pick, pickWeighted, freshOf, pickFresh, remember, shuffle, splitWords, CLAUSE_END,
   };
 });

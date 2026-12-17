@@ -767,8 +767,9 @@
         sentence.append(token);
         continue;
       }
-      const gap = el('span', 'gap');
+      const gap = el('span', token.slot === 'rewrite' ? 'gap rewrite' : 'gap');
       const input = textInput(token.label || token.slot);
+      if (token.slot === 'rewrite') input.setAttribute('aria-describedby', 'prompt');
       if (!token.prefix) input.classList.add('word');
       if (token.placeholder) input.placeholder = token.placeholder;
       gap.append(token.prefix, input);
@@ -786,7 +787,8 @@
     const inputs = [...$('sentence').querySelectorAll('input')];
     const grades = cloze.grade(item, inputs.map((i) => i.value));
 
-    grades.forEach(({ gap, ok }, i) => {
+    grades.forEach(({ gap, value, ok }, i) => {
+      if (gap.punctuation) inputs[i].value = value;
       inputs[i].disabled = true;
       inputs[i].classList.add(ok ? 'ok' : 'bad');
       if (!ok) inputs[i].after(el('span', 'fix', cloze.correction(gap)));
