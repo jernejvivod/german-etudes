@@ -646,6 +646,7 @@
     $('blitz-hint').textContent = table.endings ? 'Type the ending. Use 0 for no ending.' :
       source.id === 'prepositions' ? (mode === 'abstract' ? table.lead : 'Type the full article in standard written German. Follow the word in brackets.') :
       source.id === 'passive' ? 'Type only the missing auxiliary.' :
+      source.id === 'nouns' ? 'Type the definite article and noun.' :
       source.id === 'nominal' ? 'Type the missing preposition or name the case when asked.' : 'Type the missing form and press Enter.';
     show('blitz');
     blitzTimer = setInterval(tickBlitz, 200);
@@ -975,6 +976,7 @@
     status.textContent = correction ? 'Correct answer · ' + correction :
       remaining ? 'Review · ' + remaining + ' left' :
       item.topicId === 'prepositions' ? 'Type A, D, G or W for a two-way preposition.' :
+      item.topicId === 'nouns' ? 'Type the definite article and noun.' :
       item.topicId === 'determiners' ? 'Use 0 for no ending.' : 'Fill the highlighted cell and press Enter.';
     input.disabled = false;
     input.readOnly = !!correction;

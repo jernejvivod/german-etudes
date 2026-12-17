@@ -1,10 +1,12 @@
 # German Etudes
 
-Short daily German grammar drills in a desktop app (Electron): adjective endings, the passive voice, prepositions, articles, pronouns, verb forms, word order, nominalisation, Verbrektion and Funktionsverbgefüge.
+Short daily German grammar drills in a desktop app (Electron): adjective endings, the passive voice, prepositions, articles, pronouns, verb forms, word order, nominalisation, Verbrektion, Substantivdeklination and Funktionsverbgefüge.
 
 **Verbrektion** mixes five constructions. Select just **Direct objects** for the opening contrast (*dem neuen Kollegen helfen* vs. *den neuen Kollegen unterstützen*). Add **Fixed prepositions** to decide when you need a preposition (*mit dem neuen Kollegen sprechen*). For two objects, write both in neutral order in a single gap. **Two nouns** asks for *dem Mann das Buch*, **One pronoun** for *ihm das Buch* or *es dem Mann*, and **Two pronouns** for *es ihm*. The prompt marks which nouns to replace. Where several constructions fit, feedback shows and reads your accepted version and explains the alternative.
 
 Mark each construction separately in Progress. Earlier Verbrektion marks count for direct objects only. **My Anki words** favours learnt Langenscheidt verbs and people. The drill rotates openings and limits relatives to about one in three people. It also recognises selected paired cards such as *Arzt, die Ärztin, Ärzte*. Fixed prepositions use the full expression and case from *Präpositionen* or *Feste Verbindungen*, so *sich freuen auf* and *sich freuen über* are separate. The settings show the number of matching learnt patterns. Built-in practice works without either deck.
+
+**Substantivdeklination** asks for the definite article and noun. Given *das Kind · Plural* and *Wir spielen mit ___*, type *den Kindern*. Infer the case from the sentence. After checking, you see the case and the rule. Practise weak masculine nouns, mixed nouns and exceptions, genitive endings, or plurals. Mark each group separately for sentences and tables in Progress. **My Anki words** prioritises learnt Langenscheidt nouns that match the built-in examples. The table and games use fixed examples.
 
 With the *My Anki words* option, the drills use the words you have learnt in the Anki deck *Langenscheidt Basic German Vocabulary*. They favour the hard words (many lapses, low ease) that are due today or soon. The app only reads a snapshot of the collection and never changes it.
 
@@ -40,7 +42,7 @@ builds *German Etudes.app* for this Mac and puts it in `/Applications`, so it op
 
 ## Blitz
 
-Open Adjektivendungen, Passiv, Präpositionen, Artikelwörter, Pronomen or Nominalisierung and choose **⚡ Blitz**. Type the answer and press Enter. Use `0` for no ending. After a miss, press Enter to dismiss the correction. Missed prompts return until answered correctly.
+Open Adjektivendungen, Passiv, Präpositionen, Artikelwörter, Pronomen, Nominalisierung or Substantivdeklination and choose **⚡ Blitz**. Type the answer and press Enter. Use `0` for no ending. After a miss, press Enter to dismiss the correction. Missed prompts return until answered correctly.
 
 Choose the cue next to the Blitz button. **Hybrid** (default) shows a short German phrase with a small grammar cue. **Contextual** hides the grammar cue. **Abstract** uses the original table labels. The app remembers your choice across topics. In Hybrid and Contextual, prepositions ask for an inflected article and passive prompts give you a model sentence to match.
 
@@ -52,7 +54,7 @@ The pace indicator shows correct answers per minute. Regular Blitz excludes corr
 
 ## Table Breaker
 
-Choose **Table Breaker** on any of the six fixed-table topics. Type the highlighted cell and press Enter. Each block is shuffled separately. Adjective boards show a sentence above the grid. For determiner endings, type `0` for no ending. For prepositions, enter the case or `W` for a two-way preposition.
+Choose **Table Breaker** on any of the seven fixed-table topics. Type the highlighted cell and press Enter. Each block is shuffled separately. Adjective boards show a sentence above the grid. For determiner endings, type `0` for no ending. For prepositions, enter the case or `W` for a two-way preposition.
 
 After a miss, press Enter to acknowledge the correction. Cells marked ↻ return after the first pass. A perfect clear requires every cell right on the first attempt. Press Enter on the completed board to play again. Topic rounds do not count towards Daily tables.
 

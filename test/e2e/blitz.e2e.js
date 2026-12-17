@@ -18,6 +18,7 @@ test('Blitz launch, keyboard play, correction, review, replay and exit', { skip,
       assert.equal(await evaluate("document.getElementById('blitz-mode').value"), 'hybrid');
       await click('.blitz-launch');
       assert.ok(await text('#blitz-group'));
+      if (topic.id === 'nouns') assert.match(await text('#blitz-group'), /^(Nominativ|Akkusativ|Dativ|Genitiv)$/);
       assert.match(await text('#blitz-prompt'), /___|Kasus\?/);
       assert.equal(await screen(), 'blitz');
       assert.equal(await evaluate('document.activeElement.id'), 'blitz-input');

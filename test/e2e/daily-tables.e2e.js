@@ -20,7 +20,7 @@ test('marking tables learnt and Daily tables', { timeout: 120000, skip }, () => 
   assert.equal(await card('daily-tables'), 'No table marked learnt yet');
   await openTopic('daily-tables');
   assert.equal(await text('#options-title'), 'Daily tables');
-  assert.match(await text('#options-error'), /^No table is marked learnt yet\. In Progress, tick Table for Adjektivendungen, .* or Nominalisierung\.$/);
+  assert.match(await text('#options-error'), /^No table is marked learnt yet\. In Progress, tick Table for Adjektivendungen, .* or Substantivdeklination\.$/);
   assert.equal(await evaluate(`document.querySelector('#options-actions button').disabled`), true);
   assert.equal(await evaluate(`document.getElementById('options-marks').hidden`), true, 'no marks on Daily tables itself');
   await key('Escape');
