@@ -3,11 +3,11 @@
 // Session: name the case of every preposition, then fill in the article (and adjective / noun) endings in sentences.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('../core/cloze.js'), require('../core/declension.js'), require('../core/vocab.js'));
+    module.exports = factory(require('../core/cloze.js'), require('../core/declension.js'), require('../core/vocab.js'), require('../core/noun-usage.js'));
   } else {
-    root.Etudes.topics.push(factory(root.Etudes.cloze, root.Etudes.declension, root.Etudes.vocab));
+    root.Etudes.topics.push(factory(root.Etudes.cloze, root.Etudes.declension, root.Etudes.vocab, root.Etudes.nounUsage));
   }
-})(globalThis, function (cloze, declension, vocab) {
+})(globalThis, function (cloze, declension, vocab, usage) {
   'use strict';
 
   const { gap, wordGap, capitalizeFirst, pick, pickWeighted, pickFresh, remember, shuffle, display } = cloze;
@@ -246,7 +246,7 @@
     frame('akk', 'für', ['Das Geschenk ist {PP}.', 'Ich koche heute {PP}.', 'Sie kauft Blumen {PP}.'], PEOPLE, { dets: PERSON_DETS, plural: true }),
     frame('akk', 'gegen', ['Das Auto fährt {PP}.'], ['Baum', 'Mauer', 'Wand'], { dets: ['def', 'dies'] }),
     frame('akk', 'gegen', ['Am Samstag spielen wir {PP}.'], ['Mannschaft', 'Team'], { dets: ['def', 'dies', 'ein'] }),
-    frame('akk', 'ohne', ['Ich gehe nie {PP} aus dem Haus.'], ['Schirm', 'Jacke', 'Handy', 'Brille'], { dets: ['def', 'poss'], kinds: ['wearable'] }),
+    frame('akk', 'ohne', ['Ich gehe nie {PP} aus dem Haus.'], ['Schirm', 'Jacke', 'Handy', 'Brille'], { accepts: usage.everydayWear, dets: ['def', 'poss'], kinds: ['wearable'] }),
     frame('akk', 'ohne', ['{PP} fahre ich nicht in den Urlaub.'], PEOPLE, { dets: ['def', 'poss'], plural: true }),
     frame('akk', 'um', ['Wir laufen {PP}.', 'Am Sonntag joggen wir {PP}.'], ['See', 'Park', 'Haus'], { dets: ['def', 'dies'] }),
     frame('akk', 'um', ['Die Kinder sitzen {PP}.'], ['Tisch', 'Feuer', 'Baum'], { dets: ['def'] }),
@@ -254,18 +254,18 @@
     // Dativ
     frame('dat', 'aus', ['Sie kommt gerade {PP}.'], ['Haus', 'Büro', 'Kino', 'Schule', 'Küche', 'Supermarkt', 'Bibliothek'], { dets: ['def'], kinds: ['place', 'room'] }),
     frame('dat', 'aus', ['Er trinkt {PP}.', 'Sie trinkt den Tee {PP}.'], ['Flasche', 'Glas', 'Tasse', 'Becher']),
-    frame('dat', 'außer', ['{PP} kommen alle.', '{PP} weiß das niemand.'], PEOPLE, { dets: ['def', 'poss'], plural: true }),
-    frame('dat', 'bei', ['Ich wohne zurzeit {PP}.', 'Am Wochenende bin ich {PP}.'], PEOPLE, { dets: ['poss'], plural: true }),
+    frame('dat', 'außer', ['{PP} kommen alle.', '{PP} weiß das niemand.'], PEOPLE, { accepts: usage.adult, dets: ['def', 'poss'], plural: true }),
+    frame('dat', 'bei', ['Ich wohne zurzeit {PP}.', 'Am Wochenende bin ich {PP}.'], PEOPLE, { accepts: usage.adult, dets: ['poss'], plural: true }),
     frame('dat', 'bei', ['Ich bin heute Nachmittag {PP}.', 'Morgen habe ich einen Termin {PP}.'], ['Arzt', 'Zahnarzt', 'Friseur'], { dets: ['def'] }),
     frame('dat', 'gegenüber', ['Die Apotheke ist {PP}.', 'Wir wohnen direkt {PP}.'], ['Bahnhof', 'Kirche', 'Schule', 'Park', 'Supermarkt'], { dets: ['def'], kinds: ['place', 'square'] }),
     frame('dat', 'mit', ['Ich fahre {PP} zur Arbeit.', 'Wir fahren {PP} in die Stadt.'], ['Bus', 'Zug', 'Auto', 'Fahrrad', 'Straßenbahn'], { kinds: ['vehicle'] }),
-    frame('dat', 'mit', ['Ich spreche oft {PP}.', 'Am Wochenende gehe ich {PP} ins Kino.'], PEOPLE, { dets: PERSON_DETS, plural: true }),
+    frame('dat', 'mit', ['Ich spreche oft {PP}.', 'Am Wochenende gehe ich {PP} ins Kino.'], PEOPLE, { accepts: usage.adult, dets: PERSON_DETS, plural: true }),
     frame('dat', 'nach', ['{PP} gehen wir essen.', 'Was machst du {PP}?'], ['Film', 'Konzert', 'Kurs', 'Training', 'Spiel', 'Pause'], { dets: ['def'] }),
     frame('dat', 'seit', ['{PP} lerne ich Deutsch.', 'Wir wohnen {PP} hier.'], ['Jahr', 'Monat', 'Woche'], { dets: ['ein'], adj: false }),
-    frame('dat', 'von', ['Das Geschenk ist {PP}.', 'Ich habe eine Nachricht {PP} bekommen.'], PEOPLE, { dets: ['def', 'poss'], plural: true }),
+    frame('dat', 'von', ['Das Geschenk ist {PP}.', 'Ich habe eine Nachricht {PP} bekommen.'], PEOPLE, { accepts: usage.adult, dets: ['def', 'poss'], plural: true }),
     frame('dat', 'von', ['Ich komme gerade {PP}.'], ['Arzt', 'Bahnhof', 'Training', 'Friseur', 'Post', 'Supermarkt'], { dets: ['def'], kinds: ['place', 'square'] }),
     frame('dat', 'zu', ['Ich gehe jetzt {PP}.', 'Morgen muss ich {PP}.'], ['Arzt', 'Zahnarzt', 'Bahnhof', 'Post', 'Apotheke', 'Bank', 'Friseur'], { dets: ['def'], kinds: ['place', 'square'] }),
-    frame('dat', 'zu', ['Am Wochenende fahren wir {PP}.'], PEOPLE, { dets: ['poss'], plural: true }),
+    frame('dat', 'zu', ['Am Wochenende fahren wir {PP}.'], PEOPLE, { accepts: usage.adult, dets: ['poss'], plural: true }),
 
     // Wechselpräpositionen: Wohin? → Akkusativ, Wo? → Dativ
     ...scene(
@@ -287,7 +287,7 @@
     ...scene({ über: ['Tisch', 'Sofa', 'Bett', 'Schreibtisch'] }, ['Wir hängen die Lampe {PP}.'], ['Die Lampe hängt {PP}.']),
     ...scene({ auf: ['Sofa', 'Stuhl', 'Bank', 'Boden'] }, ['Das Kind setzt sich {PP}.', 'Ich setze mich {PP}.'], ['Das Kind sitzt {PP}.', 'Ich sitze gern {PP}.']),
     ...scene({ neben: PEOPLE_SG }, ['Ich setze mich {PP}.'], ['Ich sitze {PP}.'], { dets: ['def', 'poss'] }),
-    ...scene({ zwischen: PEOPLE_SG.filter((p) => p !== 'Kind') }, ['Das Kind setzt sich {PP}.'], ['Das Kind sitzt {PP}.'], { dets: ['poss'], adj: false, two: true, kinds: ['person'] }),
+    ...scene({ zwischen: PEOPLE_SG.filter((p) => p !== 'Kind') }, ['Das Kind setzt sich {PP}.'], ['Das Kind sitzt {PP}.'], { accepts: usage.adult, dets: ['poss'], adj: false, two: true, kinds: ['person'] }),
     ...scene({ zwischen: ['Sofa', 'Schrank', 'Bett', 'Fenster', 'Regal', 'Tür'] }, ['Ich stelle die Lampe {PP}.'], ['Die Lampe steht {PP}.'], { dets: ['def'], adj: false, two: true }),
     ...scene(
       { in: ['Park', 'Kino', 'Stadt', 'Garten', 'Museum', 'Küche', 'Büro', 'Supermarkt', 'Bibliothek'] },
@@ -308,7 +308,7 @@
     frame('gen', 'trotz', ['{PP} gehen wir spazieren.', '{PP} fahren wir mit dem Fahrrad.'], ['Regen', 'Kälte', 'Wetter', 'Hitze', 'Wind'], { dets: ['def', 'dies'] }),
     frame('gen', 'trotz', ['{PP} kaufen viele Leute dort ein.'], ['Preise'], { dets: ['def', 'none'] }),
     frame('gen', 'wegen', ['{PP} kommt der Bus zu spät.', 'Er kommt {PP} zu spät.'], ['Stau', 'Unfall', 'Streik', 'Baustelle', 'Wetter'], { dets: ['def', 'ein'] }),
-    frame('gen', 'statt', ['{PP} nehme ich heute das Fahrrad.'], ['Auto', 'Bus', 'Zug'], { dets: ['def'], kinds: ['vehicle'] }),
+    frame('gen', 'statt', ['{PP} nehme ich heute das Fahrrad.'], ['Auto', 'Bus', 'Zug'], { accepts: n => n.lemma !== 'Fahrrad', dets: ['def'], kinds: ['vehicle'] }),
     frame('gen', 'innerhalb', ['Sie bekommen {PP} eine Antwort.', 'Das Paket kommt {PP}.'], ['Woche', 'Monat', 'Stunde'], { dets: ['ein'], adj: false }),
     frame('gen', 'außerhalb', ['Wir wohnen {PP}.', 'Das Hotel liegt {PP}.'], ['Stadt', 'Zentrum'], { dets: ['def'] }),
 
@@ -333,12 +333,12 @@
     fixed('dat', 'mit', 'sich beschäftigen mit', ['Ich beschäftige mich gerade {PP}.'], ['Problem', 'Projekt', 'Frage']),
     fixed('dat', 'nach', 'suchen nach', ['Ich suche schon lange {PP}.'], ['Schlüssel', 'Brille', 'Handy', 'Lösung'], { dets: ['def', 'poss'], kinds: ['wearable'] }),
     fixed('dat', 'zu', 'einladen zu', ['Sie lädt uns {PP} ein.'], ['Party', 'Hochzeit'], { dets: ['def'] }), // not "zu meiner Party"
-    fixed('acc', 'für', 'sich bedanken für', ['Ich bedanke mich {PP}.'], ['Geschenk', 'Hilfe', 'Einladung'], { dets: ['def', 'poss'] }),
+    fixed('acc', 'für', 'sich bedanken für', ['Ich bedanke mich {PP}.'], ['Geschenk', 'Hilfe', 'Einladung'], { dets: ['def'] }),
     fixed('dat', 'vor', 'schützen vor', ['Die Jacke schützt {PP}.'], ['Regen', 'Kälte', 'Wind'], { dets: ['def'] }),
     fixed('dat', 'von', 'halten von', ['Was hältst du {PP}?'], ['Plan', 'Idee', 'Film'], { dets: ['def', 'dies'] }),
     fixed('acc', 'auf', 'sich vorbereiten auf', ['Ich bereite mich {PP} vor.'], ['Prüfung', 'Reise', 'Gespräch'], { dets: ['def', 'poss'] }),
     fixed('acc', 'auf', 'antworten auf', ['Er antwortet nicht {PP}.'], ['E-Mail', 'Frage'], { dets: ['def', 'poss'] }),
-    fixed('dat', 'bei', 'sich entschuldigen bei', ['Ich entschuldige mich {PP}.'], ['Kollegin', 'Lehrerin', 'Nachbar', 'Kollege'], { dets: ['def', 'poss'], kinds: ['person'] }),
+    fixed('dat', 'bei', 'sich entschuldigen bei', ['Ich entschuldige mich {PP}.'], ['Kollegin', 'Lehrerin', 'Nachbar', 'Kollege'], { accepts: usage.adult, dets: ['def', 'poss'], kinds: ['person'] }),
     fixed('dat', 'mit', 'telefonieren mit', ['Ich telefoniere jeden Tag {PP}.'], PEOPLE, { dets: ['def', 'poss'], plural: true }),
     fixed('acc', 'um', 'sich bewerben um', ['Sie bewirbt sich {PP}.'], ['Stelle', 'Job'], { dets: ['def', 'ein'] }),
   ];
@@ -394,7 +394,7 @@
   // A vocab.js noun in this topic's shape, with its note: possessives for family and things (not "bei seinen
   // Personen"), family members only with a possessive.
   function fromVocab(n) {
-    const adjs = n.adjs || KIND_ADJS[n.kinds.find((k) => KIND_ADJS[k])];
+    const adjs = usage.adjectives(n) || n.adjs || KIND_ADJS[n.kinds.find((k) => KIND_ADJS[k])];
     const opts = { kinds: n.kinds, mass: n.mass, own: n.own, onlyOne: n.onlyOne, note: n.note };
     if (n.family) opts.dets = ['poss', 'none'];
     if (!n.sg) return pluralOnly(n.pl[0], adjs, opts);
@@ -406,12 +406,13 @@
   // Like the built-in lists: plural-only nouns only where the frame takes plurals, and no noun the sentence already has
   // ("Das Kind setzt sich zwischen …" never gets "Kind" again).
   function candidates(fr, withAdj, source) {
-    const builtin = fr.nouns.map((k) => NOUNS[k]);
+    const builtin = fr.nouns.map((k) => NOUNS[k]).filter(n => !fr.accepts || fr.accepts(n));
     if (source !== 'anki' || !fr.kinds.length) return builtin;
     const plurals = fr.plural || builtin.some((n) => n.plOnly);
     const mine = vocab.nouns
       .filter((n) => n.kinds.some((k) => fr.kinds.includes(k) && KIND_ADJS[k]))
       .filter((n) => (plurals || n.sg) && !fr.t.some((t) => t.includes(n.lemma)))
+      .filter(n => !fr.accepts || fr.accepts(n))
       .map(fromVocab)
       .filter((n) => detChoices(fr, n, !!n.plOnly, withAdj).length);
     return vocab.prefer(mine, builtin);
@@ -452,7 +453,9 @@
     const plural = noun.plOnly || (!!fr.plural && !!noun.pl && rnd() < 0.3 && detChoices(fr, noun, true, withAdj).length > 0);
     const gender = plural ? 'pl' : noun.g;
     const det = pickWeighted(detChoices(fr, noun, plural, withAdj), rnd);
-    const stem = det.stems.length ? pick(det.stems, rnd) : null;
+    const stems = det.key === 'poss' && !plural && usage.personal(noun)
+      ? det.stems.filter(stem => stem !== 'unser') : det.stems;
+    const stem = stems.length ? pick(stems, rnd) : null;
     const adj = withAdj ? pick(adjectivesFor(noun, det), rnd) : null;
     const np = { noun, plural, gender, kind: det.key, tokens: [] };
     if (stem) np.det = gap('det', 'article ending', stem, DET_ENDINGS[det.table][gender][ci]);
