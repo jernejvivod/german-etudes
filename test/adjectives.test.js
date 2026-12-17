@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const contexts = require('../src/core/adjective-contexts.js');
 const G = require('../src/topics/adjectives.js');
 const lexicon = require('../src/core/lexicon.js');
 const { gaps, text } = require('../src/core/cloze.js');
@@ -16,7 +17,7 @@ test('every case × gender × variant has nouns and frames', () => {
       for (const c of G.CASES) {
         assert.ok(G.nounPool(v, g, 'builtin', c).length > 0, `${v}/${g}/${c} has no noun with a frame and determiner`);
         for (const noun of pool) {
-          assert.ok(G.FRAMES[c].some((f) => f.cats.includes(noun.cat)), `no ${c} frame for ${noun.cat}`);
+          assert.ok(contexts.frames(noun, c, g === 'pl', 'pos').length, `no ${c} frame for ${noun.cat}`);
         }
       }
     }
@@ -122,10 +123,12 @@ test('kein only where the frame takes it, jeder never pointing at one thing, no 
     for (const g of G.GENDERS) {
       for (const c of G.CASES) {
         const mixed = G.buildItem('mixed', g, c, rnd);
-        const frame = G.FRAMES[c].find((f) => f.t === mixed.frame);
+        const frameOf = item => G.framesFor(item.variant, g, c, G.nounPool(item.variant, g).find(n => n.lemma === item.noun))
+          .find(f => f.t === item.frame);
+        const frame = frameOf(mixed);
         if (mixed.det === 'kein') assert.ok(frame.kein, text(mixed));
         const weak = G.buildItem('weak', g, c, rnd);
-        if (weak.det === 'jed') assert.ok(!G.FRAMES[c].find((f) => f.t === weak.frame).no?.includes('jed'), text(weak));
+        if (weak.det === 'jed') assert.ok(!frameOf(weak).no?.includes('jed'), text(weak));
       }
     }
   }
@@ -283,4 +286,69 @@ test('a full round of nominalised adjectives has no repeated cells', () => {
   const round = G.buildRound({ mode: 'full', degrees: ['nom'] }, mulberry32(72));
   const cells = round.map((i) => `${i.variant} ${i.gender} ${i.case}`);
   assert.equal(new Set(cells).size, cells.length);
+});
+
+test('Notiz keeps the learnt card, meaning and genitive ending in drills and both cue sizes', (t) => {
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  const card = ankiNote('Notiz, Notizen', { article: 'die', english: 'note', headings: ['Career', 'Office Activities and Equipment'] });
+  V.useNotes([card]);
+  const item = G.buildItem('mixed', 'f', 'gen', () => 0, [], 'anki');
+  assert.equal(text(item), 'Der Inhalt einer kurzen Notiz blieb geheim.');
+  assert.deepEqual(item.notes, [card]);
+  const noun = V.nouns[0];
+  assert.ok(!G.wordsFor(noun, 'p2').some(w => w.inf === 'kaufen'));
+  assert.ok(!G.adjectivesFor(noun).includes('weiß'));
+  for (const c of G.CASES) {
+    for (const f of G.framesFor('mixed', 'f', c, noun)) assert.doesNotMatch(f.t, /Preis|kauf/);
+  }
+  const table = G.table(G.defaults).table;
+  const cell = require('../src/core/questions').fromTable('adjectives', table)
+    .find(q => q.group === 'mixed' && q.r === 3 && q.c === 1);
+  const cue = compact => require('../src/core/cues').adapt(G, table, G.defaults, 'hybrid', cell, () => 0, compact);
+  assert.equal(cue(true).prompt, 'der Inhalt einer kurz___ Notiz');
+  assert.equal(cue(false).prompt, 'Der Inhalt einer kurz___ Notiz blieb geheim.');
+  assert.equal(cue(true).correction, '-en');
+  assert.equal(cue(false).gap.answer, 'en');
+});
+
+test('reviewed meanings distinguish materials, documents and vehicles, with neutral frames for new things', () => {
+  const paper = { lemma: 'Papier', cat: 'thing' };
+  assert.ok(G.adjectivesFor(paper).includes('weiß'));
+  assert.ok(G.adjectivesFor(paper, 'pos', true).includes('vertraulich'));
+  assert.ok(!G.adjectivesFor(paper, 'pos', true).includes('weiß'));
+  const frames = lemma => contexts.frames({ lemma, cat: 'thing' }, 'gen', false, 'pos').map(f => f.t);
+  assert.ok(frames('Motorrad').some(t => t.includes('Preis')));
+  assert.deepEqual(frames('Fernrohr'), ['Ein Foto {0} liegt vor.']);
+  for (const [lemma, entry] of contexts.entries) {
+    assert.ok(entry.preferred.length && entry.acceptable.length, lemma);
+    for (const c of G.CASES) for (const f of contexts.frames({ lemma }, c, false, 'pos')) {
+      assert.equal(f.t.split('{0}').length, 2, lemma);
+    }
+  }
+});
+
+test('genitive frames use one voice or handle per person or brush', () => {
+  const { fillTemplate } = require('../src/core/cloze');
+  function sentences(lemma, plural, phrase) {
+    return contexts.frames({ lemma }, 'gen', plural, 'pos', 'weak')
+      .map(f => text({ tokens: fillTemplate(f.t, [[phrase]], plural) }));
+  }
+  assert.ok(sentences('Bruder', false, 'des jungen Bruders').includes('Die Stimme des jungen Bruders erkenne ich sofort.'));
+  assert.ok(sentences('Bruder', true, 'der jungen Brüder').includes('Die Stimmen der jungen Brüder erkenne ich sofort.'));
+  assert.ok(sentences('Haarbürste', true, 'der neuen Haarbürsten').includes('Die Griffe der neuen Haarbürsten sind aus Kunststoff.'));
+});
+
+test('bare plural family roles get general contexts while identified relatives can still visit', () => {
+  const frames = variant => G.framesFor(variant, 'pl', 'acc', { lemma: 'Onkel', cat: 'person', own: true }).map(f => f.t);
+  assert.ok(frames('mixed').includes('Wir besuchen {0} am Sonntag.'));
+  assert.ok(frames('strong').length);
+  assert.ok(frames('strong').every(t => !t.includes('besuchen')));
+});
+
+test('one shoe can be tried on, but wearing shoes calls for a pair', () => {
+  const wearing = gender => G.framesFor('weak', gender, 'acc', { lemma: 'Sandale', cat: 'thing' })
+    .some(f => f.t === 'Sie trägt {0}.');
+  assert.equal(wearing('f'), false);
+  assert.equal(wearing('pl'), true);
 });

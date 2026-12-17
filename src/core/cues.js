@@ -23,7 +23,7 @@
     }
     if (item.case === 'dat') {
       if (before === 'Bei ' || before.endsWith('mit ')) return (before === 'Bei ' ? 'bei ' : 'mit ') + phrase;
-      if (before === 'Sie gibt ') return 'sie gibt ' + phrase + ' etwas';
+      if (/^Sie (gibt|schreibt|erzählt) $/.test(before)) return lower(render(item.tokens).replace(/[.?!]$/, ''));
       return lower(before) + phrase;
     }
     if (item.case === 'acc') {
