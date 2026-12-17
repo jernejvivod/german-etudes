@@ -1,4 +1,4 @@
-// Reads the Langenscheidt deck from the local Anki collection (main process only).
+// Reads the Langenscheidt and Präpositionen decks from the local Anki collection (main process only).
 // Anki may be running, so the collection is snapshotted with SQLite's backup API (consistent even mid-write) into a temp
 // folder and read there; the original is only ever opened read-only.
 'use strict';
@@ -41,6 +41,16 @@ function findCollection(base) {
   return found[0]?.file || null;
 }
 
+// The main deck stores the full key. Feste Verbindungen splits it across fields.
+function patternKey(field) {
+  const key = field('Schlüssel').trim();
+  if (key) return key.endsWith(' ' + field('Antwort').trim()) ? key : null;
+  const pair = field('Ausdruck').trim();
+  const kase = field('Kasus').trim().replace(/\.$/, '');
+  if (!pair || !['Dat', 'Akk'].includes(kase) || !pair.endsWith(' ' + field('Präposition').trim())) return null;
+  return pair + ' + ' + kase;
+}
+
 // The deck's notes with their raw fields and, for notes that are learnt, how soon they are due and how hard they are:
 //   dueIn: days until the earliest card is due (negative = overdue; 0 for cards relearning after a lapse; null = not learnt yet);
 //   lapses: most lapses of a card; ease: lowest ease factor.
@@ -52,10 +62,10 @@ function readDeck(file) {
     const { crt } = db.prepare('SELECT crt FROM col').get();
     // crt is the collection's first day at its rollover hour, so whole days since then = Anki's day number.
     const today = Math.floor((Date.now() / 1000 - crt) / 86400);
-    const deckIds = db.prepare('SELECT id, name FROM decks').all()
-      .filter((d) => d.name.split('\x1f').includes(DECK))
-      .map((d) => d.id);
-    if (!deckIds.length) return { error: `No "${DECK}" deck in the Anki collection.` };
+    const decks = db.prepare('SELECT id, name FROM decks').all();
+    const idsFor = name => decks.filter(d => d.name.split('\x1f').includes(name)).map(d => d.id);
+    const vocabulary = idsFor(DECK);
+    const prepositions = idsFor('Präpositionen');
 
     const fieldNames = new Map();
     const fieldsOf = (mid) => {
@@ -65,26 +75,42 @@ function readDeck(file) {
       return fieldNames.get(mid);
     };
 
-    const rows = db.prepare(`
-      WITH learnt AS (
-        SELECT c.*, CASE
-          WHEN c.queue = 2 THEN (CASE WHEN c.odid THEN c.odue ELSE c.due END) - :today
-          WHEN c.queue IN (1, 3) THEN 0
-        END AS dueIn
-        FROM cards c
-        WHERE c.did IN (${deckIds.join(',')}) OR c.odid IN (${deckIds.join(',')})
-      )
-      SELECT n.id, n.mid, n.flds,
-        MIN(l.dueIn) AS dueIn,
-        COALESCE(MAX(CASE WHEN l.dueIn IS NOT NULL THEN l.lapses END), 0) AS lapses,
-        MIN(CASE WHEN l.dueIn IS NOT NULL THEN l.factor END) AS ease
-      FROM learnt l JOIN notes n ON n.id = l.nid
-      GROUP BY n.id`).all({ today });
+    function rowsFor(deckIds) {
+      if (!deckIds.length) return [];
+      return db.prepare(`
+        WITH learnt AS (
+          SELECT c.*, CASE
+            WHEN c.queue = 2 THEN (CASE WHEN c.odid THEN c.odue ELSE c.due END) - :today
+            WHEN c.queue IN (1, 3) THEN 0
+          END AS dueIn
+          FROM cards c
+          WHERE c.did IN (${deckIds.join(',')}) OR c.odid IN (${deckIds.join(',')})
+        )
+        SELECT n.id, n.mid, n.flds,
+          MIN(l.dueIn) AS dueIn,
+          COALESCE(MAX(CASE WHEN l.dueIn IS NOT NULL THEN l.lapses END), 0) AS lapses,
+          MIN(CASE WHEN l.dueIn IS NOT NULL THEN l.factor END) AS ease
+        FROM learnt l JOIN notes n ON n.id = l.nid
+        GROUP BY n.id`).all({ today });
+    }
 
-    const notes = rows.map((row) => {
+    function fields(row) {
       const names = fieldsOf(row.mid);
       const values = row.flds.split('\x1f');
-      const field = (name) => values[names.indexOf(name)] ?? '';
+      return name => values[names.indexOf(name)] ?? '';
+    }
+
+    // Only send learnt patterns, never examples or the unrelated Kasus cards.
+    const patterns = [];
+    for (const row of rowsFor(prepositions)) {
+      if (row.dueIn === null) continue;
+      const field = fields(row);
+      const key = patternKey(field);
+      if (key) patterns.push({ key, id: row.id, dueIn: row.dueIn, lapses: row.lapses, ease: row.ease });
+    }
+    if (!vocabulary.length) return { error: `No "${DECK}" deck in the Anki collection.`, patterns };
+    const notes = rowsFor(vocabulary).map((row) => {
+      const field = fields(row);
       const examples = [];
       for (let i = 1; i <= EXAMPLES; i++) {
         const de = field(`Example ${i} (German)`);
@@ -103,7 +129,7 @@ function readDeck(file) {
         ease: row.ease,
       };
     });
-    return { notes };
+    return { notes, patterns };
   } finally {
     db.close();
   }
@@ -165,4 +191,4 @@ async function loadAnki(known = null) {
   }
 }
 
-module.exports = { loadAnki };
+module.exports = { loadAnki, patternKey };

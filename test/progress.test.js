@@ -44,12 +44,12 @@ test('every topic in the registry\'s order, with its checkboxes options as parts
     verbforms: ['Tenses'],
     wordorder: ['Clauses'],
     nominal: ['Direction'],
-    verbrektion: [],
+    verbrektion: ['Constructions'],
     fvg: [],
     anki: [],
   });
   assert.equal(result.total, EXPECTED_TOTAL);
-  assert.equal(result.total, 54);
+  assert.equal(result.total, 59);
   assert.equal(result.learnt, 0);
   assert.equal(result.marked, 0);
   assert.ok(result.topics.every((t) => !t.open));

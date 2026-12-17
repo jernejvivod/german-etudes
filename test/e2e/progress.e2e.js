@@ -14,14 +14,14 @@ test('marking parts learnt on Progress', { timeout: 120000, skip }, () => withAp
   const warn = (id) => evaluate(`[...document.querySelectorAll('#progress-topic-${id} .check-warn')].map((w) => w.textContent)`);
   const count = () => text('#progress-count');
   const countOf = (id) => text(`#${id}-count`);
-  const counted = (parts, topics) => `${parts} of 54 parts learnt (ticked for either kind) · ${topics} of 11 topics marked learnt`;
+  const counted = (parts, topics) => `${parts} of 59 parts learnt (ticked for either kind) · ${topics} of 11 topics marked learnt`;
 
   // Nothing learnt: every topic collapsed, the focus on the first name; Esc goes back to the link.
   await shot('progress-1-home');
   await click('#btn-progress');
   assert.equal(await screen(), 'progress');
   assert.equal(await count(), counted(0, 0));
-  assert.equal(await evaluate(`document.querySelectorAll('#progress button.check-toggle').length`), 8, 'no toggle without parts');
+  assert.equal(await evaluate(`document.querySelectorAll('#progress button.check-toggle').length`), 9, 'no toggle without parts');
   assert.deepEqual(await expanded(), []);
   assert.equal(await focused(), 'adjectives');
   await key('Escape');
