@@ -1,6 +1,6 @@
 # German Etudes grammar roadmap
 
-Proposed priorities from the 16 December 2026 review. The [practice games backlog](https://github.com/jernejvivod/german-etudes/issues/23) covers alternative ways to practise the same material. Link implementation issues here as they are opened and tick items once learners can practise them.
+Proposed priorities from the 16 December 2026 review. The [practice games roadmap](practice-games.md) covers alternative ways to practise the same material. Link implementation issues here as they are opened and tick items once learners can practise them.
 
 ## What should improve?
 
