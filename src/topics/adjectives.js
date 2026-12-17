@@ -3,17 +3,17 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory(require('../core/cloze.js'), require('../core/declension.js'), require('../core/lexicon.js'), require('../core/vocab.js'),
-      require('../core/verbs.js'));
+      require('../core/verbs.js'), require('../core/adjective-contexts.js'));
   } else {
-    root.Etudes.topics.push(factory(root.Etudes.cloze, root.Etudes.declension, root.Etudes.lexicon, root.Etudes.vocab, root.Etudes.verbs));
+    root.Etudes.topics.push(factory(root.Etudes.cloze, root.Etudes.declension, root.Etudes.lexicon, root.Etudes.vocab, root.Etudes.verbs, root.Etudes.adjectiveContexts));
   }
-})(globalThis, function (cloze, declension, lexicon, vocab, verbs) {
+})(globalThis, function (cloze, declension, lexicon, vocab, verbs, contexts) {
   'use strict';
 
   const { gap, fillTemplate, pick, pickWeighted, remember, shuffle, gaps, display } = cloze;
 
   const { CASES, GENDERS, CASE_LABELS, GENDER_LABELS, CASE_ROWS, GENDER_COLS, ADJ_ENDINGS, DET_ENDINGS } = declension;
-  const { NOUNS, adjectivesFor, degreeStems } = lexicon;
+  const { NOUNS, degreeStems } = lexicon;
   const VARIANTS = ['strong', 'weak', 'mixed'];
 
   // Degrees of comparison, and participles used as adjectives (p1: der schlafende Hund, p2: das reparierte Auto).
@@ -40,11 +40,12 @@
   // Things one carries about (no furniture, no part of a garment: "die vergessene Hosentasche"), and whole things. The
   // built-in things that stay at home (Computer, Lampe, Bild) are no big furniture either, hence their own list.
   const whole = (n) => !n.part;
+  const purchasable = (n) => whole(n) && !['Notiz', 'Unterlagen', 'Zettel', 'Fotokopie', 'Blatt'].includes(n.lemma);
   const CARRIED = new Set(['Mantel', 'Tasche', 'Uhr', 'Jacke', 'Buch', 'Handy']);
-  const carried = (n) => (n.anki ? !n.big && whole(n) : CARRIED.has(n.lemma));
+  const carried = (n) => (n.anki ? !n.big && !n.mass && whole(n) : CARRIED.has(n.lemma));
   // People one says are married: grown-ups, but not spouses, brides, parents and grandparents (onlyOne) or widows
   // ("die verheiratete Braut").
-  const marries = (n) => !n.child && !n.onlyOne && !['Witwe', 'Witwer'].includes(n.lemma);
+  const marries = (n) => !n.child && !n.onlyOne && !['Witwe', 'Witwer', 'Braut', 'Bräutigam', 'Ehemann', 'Ehefrau', 'Baby', 'Kind'].includes(n.lemma);
   const lemmas = (...list) => (n) => list.includes(n.lemma);
   const not = (...list) => (n) => !list.includes(n.lemma);
 
@@ -72,8 +73,8 @@
     participle('p2', 'verletzen', 'animal', { ext: ['schwer', 'leicht'], clash: /gefällt|spielt|Geschenk|Name|Farbe|mag/ }),
     participle('p2', 'retten', 'animal', { ext: ['gestern'], clash: /schläft|Farbe/ }),
 
-    participle('p2', 'kaufen', 'thing', { fits: (n) => whole(n) && n.lemma !== 'Taxi', ext: ['gestern', 'neu'], clash: /kauft|brauchen|Preis|Farbe/ }),
-    participle('p2', 'bestellen', 'thing', { fits: whole, ext: ['online', 'gestern'], clash: /kauft|bestellt|brauchen|Farbe/ }),
+    participle('p2', 'kaufen', 'thing', { fits: (n) => purchasable(n) && n.lemma !== 'Taxi', ext: ['gestern', 'neu'], clash: /kauft|brauchen|Preis|Farbe/ }),
+    participle('p2', 'bestellen', 'thing', { fits: purchasable, ext: ['online', 'gestern'], clash: /kauft|bestellt|brauchen|Farbe/ }),
     participle('p2', 'finden', 'thing', { fits: carried, ext: ['gestern', 'im Park'], clash: /sucht|kauft|brauchen|Preis|Ohne|zufrieden/ }),
     participle('p2', 'verlieren', 'thing', { fits: carried, ext: ['gestern', 'im Zug'], clash: /Hier|kauft|brauchen|Preis|Ohne|zufrieden|Was machst|Farbe/ }),
     participle('p2', 'vergessen', 'thing', { fits: carried, ext: ['im Bus', 'gestern'], clash: /Hier|kauft|brauchen|Preis|Ohne|zufrieden|Farbe/ }),
@@ -92,9 +93,16 @@
     participle('p1', 'wachsen', 'quality', { fits: not('Humor', 'Ehrlichkeit', 'Vernunft', 'Talent', 'Geduld'), ext: ['ständig'], clash: /^Das/ }),
   ];
 
+  function adjectivesFor(noun, degree = 'pos', plural = false) {
+    const pair = contexts.profile(noun, plural);
+    if (!pair) return lexicon.adjectivesFor(noun, degree);
+    const stems = [...pair.preferred, ...pair.acceptable];
+    return degree === 'pos' ? stems : stems.filter(a => lexicon.COMPARISON[a]);
+  }
+
   // The adjectives — or participles, for p1 / p2 — a noun takes in a degree.
-  function wordsFor(noun, degree) {
-    if (!isParticiple(degree)) return adjectivesFor(noun, degree);
+  function wordsFor(noun, degree, plural = false) {
+    if (!isParticiple(degree)) return adjectivesFor(noun, degree, plural);
     return PARTICIPLES.filter((p) => p.form === degree && p.cat === noun.cat && (!p.fits || p.fits(noun)));
   }
 
@@ -119,7 +127,7 @@
   }
 
   // The participles of the noun that make sense in the frame (any word fits a frame in the other degrees).
-  const wordsInFrame = (noun, degree, frame) => wordsFor(noun, degree).filter((p) => !p.clash?.test(frame.t));
+  const wordsInFrame = (noun, degree, frame, plural) => wordsFor(noun, degree, plural).filter((p) => !p.clash?.test(frame.t));
 
   const VARIANT_HINTS = { strong: 'no article', weak: 'der / dieser / jeder', mixed: 'ein / kein / mein' };
 
@@ -137,70 +145,6 @@
     ],
   };
 
-  // {0} = noun phrase, {singular|plural} = form chosen by the noun phrase's number (see cloze.fillTemplate).
-  // kein: the frame takes kein — elsewhere it sounds wrong ("Das Geschenk ist für keine Tante", "Kein Stuhl ist kaputt").
-  // no: determiner stems that don't fit (jed: "Das ist jeder alte Topf"); count: countable nouns only ("Neues Shampoo ist kaputt").
-  const FRAMES = {
-    nom: [
-      { t: 'Hier {ist|sind} {0}.', cats: ['person', 'animal', 'thing', 'food'], kein: true, no: ['jed'] },
-      { t: 'Das {ist|sind} {0}.', cats: ['person', 'animal', 'thing', 'food', 'weather', 'quality'], kein: true, no: ['jed'] },
-      { t: 'Mir {gefällt|gefallen} {0}.', cats: ['person', 'animal', 'thing', 'food', 'weather'] },
-      { t: 'Wo {ist|sind} {0}?', cats: ['person', 'animal', 'thing'], no: ['jed'] },
-      { t: '{0} {wohnt|wohnen} hier.', cats: ['person'] },
-      { t: '{0} {lacht|lachen} viel.', cats: ['person'] },
-      { t: '{0} {schläft|schlafen} im Garten.', cats: ['animal'] },
-      { t: '{0} {ist|sind} kaputt.', cats: ['thing'], count: true },
-      { t: '{0} {schmeckt|schmecken} gut.', cats: ['food'] },
-      { t: '{0} {kommt|kommen} aus dem Norden.', cats: ['weather'] },
-      { t: '{0} {ist|sind} wichtig.', cats: ['quality'] },
-    ],
-    acc: [
-      { t: 'Ich sehe {0}.', cats: ['person', 'animal', 'thing'], kein: true },
-      { t: 'Wir kennen {0}.', cats: ['person', 'animal'] },
-      { t: 'Ich frage {0}.', cats: ['person'] },
-      { t: 'Wir füttern {0}.', cats: ['animal'] },
-      { t: 'Sie kauft {0}.', cats: ['thing', 'food'], kein: true },
-      { t: 'Er sucht {0}.', cats: ['person', 'animal', 'thing'] },
-      { t: 'Er bestellt {0}.', cats: ['food'], kein: true },
-      { t: 'Ich mag {0}.', cats: ['person', 'animal', 'thing', 'food', 'weather'], kein: true },
-      { t: 'Wir brauchen {0}.', cats: ['thing', 'food', 'quality'], kein: true },
-      { t: 'Das Geschenk ist für {0}.', cats: ['person', 'animal'] },
-      { t: 'Er wartet auf {0}.', cats: ['person', 'animal', 'weather'] },
-      { t: 'Wir erwarten {0}.', cats: ['weather'] },
-      { t: 'Sie zeigt {0}.', cats: ['quality'] },
-      { t: 'Ohne {0} geht es nicht.', cats: ['thing', 'food', 'quality'] },
-    ],
-    dat: [
-      { t: 'Ich spreche mit {0}.', cats: ['person'] },
-      { t: 'Wir helfen {0}.', cats: ['person', 'animal'] },
-      { t: 'Sie gibt {0} einen Apfel.', cats: ['person', 'animal'] },
-      { t: 'Das Buch gehört {0}.', cats: ['person'] },
-      { t: 'Ich danke {0}.', cats: ['person'] },
-      { t: 'Er spielt gern mit {0}.', cats: ['person', 'animal'] },
-      { t: 'Was machst du mit {0}?', cats: ['thing', 'food'] },
-      { t: 'Ich bin zufrieden mit {0}.', cats: ['thing', 'food'] },
-      { t: 'Wir rechnen mit {0}.', cats: ['weather'] },
-      { t: 'Bei {0} bleiben wir zu Hause.', cats: ['weather'] },
-      { t: 'Sie arbeitet mit {0}.', cats: ['quality'] },
-      { t: 'Er antwortet mit {0}.', cats: ['quality'] },
-    ],
-    gen: [
-      { t: 'Das ist das Haus {0}.', cats: ['person'] },
-      { t: '{Der Name|Die Namen} {0} {ist|sind} schön.', cats: ['person', 'animal'] },
-      { t: 'Das Zimmer {0} ist groß.', cats: ['person'] },
-      { t: 'Wir feiern den Geburtstag {0}.', cats: ['person'] },
-      { t: 'Die Farbe {0} gefällt mir.', cats: ['animal', 'thing'] },
-      { t: 'Der Preis {0} ist hoch.', cats: ['thing', 'food'] },
-      { t: 'Der Geschmack {0} ist gut.', cats: ['food'] },
-      { t: 'Wegen {0} bleiben wir zu Hause.', cats: ['weather'] },
-      { t: 'Trotz {0} gehen wir spazieren.', cats: ['weather'] },
-      { t: 'Trotz {0} hat er keinen Erfolg.', cats: ['quality'] },
-      { t: 'Wegen {0} hat sie es geschafft.', cats: ['quality'] },
-    ],
-  };
-
-  const FRAME_CATS = new Set(Object.values(FRAMES).flatMap((fs) => fs.flatMap((f) => f.cats)));
-
   // Plural needs countable nouns; strong singular (no article) only sounds natural with mass nouns, and qualities only
   // without the definite article ("große Geduld", not "die große Geduld"). With caseKey: only nouns some frame of that
   // case takes with a determiner of the variant.
@@ -210,8 +154,8 @@
     const form = gender === 'pl'
       ? (n) => n.pl
       : (n) => n.g === gender && n.sg && (variant !== 'strong' || n.mass);
-    const fits = (n) => FRAME_CATS.has(n.cat) && form(n) && !(variant === 'weak' && n.cat === 'quality')
-      && wordsFor(n, degree).length && !(degree === 'sup' && n.cat === 'quality')
+    const fits = (n) => n.cat && form(n) && !(variant === 'weak' && n.cat === 'quality')
+      && wordsFor(n, degree, gender === 'pl').length && !(degree === 'sup' && n.cat === 'quality')
       && (!caseKey || framesFor(variant, gender, caseKey, n, degree).length);
     return vocab.pool(NOUNS, fits, source);
   }
@@ -223,6 +167,7 @@
     return DETERMINERS[variant].filter((d) => (plural ? !d.countSg : !d.plOnly && !(d.countSg && noun.mass))
       && !(d.stem === 'kein' && (!frame.kein || noun.cat === 'quality')) && !frame.no?.includes(d.stem)
       && !(d.kind === 'poss' && !vocab.possessiveFits(noun, plural))
+      && !(d.stem === 'unser' && !plural && contexts.personalItems.has(noun.lemma))
       && !(degree === 'sup' && d.stem !== 'd' && d.kind !== 'poss')
       // A comparative needs something to compare with, which jeder / alle / kein leave out ("jedem süßeren Baby").
       && !(degree === 'comp' && ['jed', 'all', 'kein'].includes(d.stem)));
@@ -230,9 +175,10 @@
 
   // The frames of a case that take the noun, with a determiner of the variant (and, for participles, one that fits).
   function framesFor(variant, gender, caseKey, noun, degree = 'pos') {
-    return FRAMES[caseKey].filter((f) => f.cats.includes(noun.cat) && !(f.count && noun.mass)
-      && (variant === 'strong' || determinerPool(variant, gender, noun, f, degree).length)
-      && (!isParticiple(degree) || wordsInFrame(noun, degree, f).length));
+    const plural = gender === 'pl';
+    return contexts.frames(noun, caseKey, plural, degree, variant).filter(f =>
+      (variant === 'strong' || determinerPool(variant, gender, noun, f, degree).length)
+      && (!isParticiple(degree) || wordsInFrame(noun, degree, f, plural).length));
   }
 
   // degree 'comp' / 'sup': the adjective is typed whole, from its basic form ("alt" → "älteren"); 'p1' / 'p2': the
@@ -246,10 +192,15 @@
     const noun = nominal ? nominalNoun(variant, gender, caseKey, rnd, avoidLemmas, source)
       : vocab.pickNoun(nounPool(variant, gender, source, caseKey, degree), rnd, { recent: avoidLemmas, reserveMass: variant !== 'strong' || gender === 'pl' });
     const frame = pick(framesFor(variant, gender, caseKey, noun, degree), rnd);
-    const word = nominal ? noun.lemma : pick(wordsInFrame(noun, degree, frame), rnd);
+    const words = wordsInFrame(noun, degree, frame, plural);
+    const profile = contexts.profile(noun, plural);
+    const preferred = profile && !isParticiple(degree) ? words.filter(w => profile.preferred.includes(w)) : [];
+    const word = nominal ? noun.lemma : pick(preferred.concat(words), rnd);
     const adj = isParticiple(degree) ? word.inf : word;
     const ext = isParticiple(degree) && word.ext.length && rnd() < 0.35 ? pick(word.ext, rnd) : null;
-    const det = variant === 'strong' ? null : pickWeighted(determinerPool(variant, gender, noun, frame, degree), rnd);
+    const dets = variant === 'strong' ? [] : determinerPool(variant, gender, noun, frame, degree);
+    const possessives = noun.family ? dets.filter(d => d.kind === 'poss') : [];
+    const det = variant === 'strong' ? null : pickWeighted(possessives.length ? possessives : dets, rnd);
     const ending = ADJ_ENDINGS[variant][gender][ci];
 
     const np = [];
@@ -505,7 +456,7 @@
       { label: 'Endings table only', build: () => [tableStep()] },
     ],
 
-    CASES, GENDERS, VARIANTS, DEGREES, ADJ_ENDINGS, DET_ENDINGS, FRAMES, PARTICIPLES,
+    CASES, GENDERS, VARIANTS, DEGREES, ADJ_ENDINGS, DET_ENDINGS, framesFor, PARTICIPLES,
     nounPool, adjectivesFor, wordsFor, buildItem, buildRound, explain, degreesTable, participlesTable,
   };
 });
