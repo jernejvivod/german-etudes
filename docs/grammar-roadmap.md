@@ -43,7 +43,7 @@ For example, after *sich freuen auf + Akk.* in Anki, ask for *auf meinen nächst
 
 ### 1. Hybrid — Verbrektion — choose the case a verb requires
 
-- [ ] Start with contrasting verbs. Give the noun and verb, hide the case and ask for the whole object. Use the same noun in both contexts, then shuffle the prompts.
+- [x] [Start with contrasting verbs](https://github.com/jernejvivod/german-etudes/issues/43). Give the noun and verb, hide the case and ask for the whole object. Use the same noun in both contexts, then shuffle the prompts.
 
 | Prompt with *der neue Kollege* | Answer | Feedback |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ For example, after *sich freuen auf + Akk.* in Anki, ask for *auf meinen nächst
 
 Start with forms that visibly distinguish the cases. *Die Frau* and *das Kind* cannot distinguish nominative from accusative. Use simple nouns before adding weak nouns and adjectives.
 
-- [ ] Add two objects and prepositional complements. Include *jemandem etwas erklären*, *jemanden etwas fragen*, *jemanden um etwas bitten* and *jemandem für etwas danken*. Give each object a clear role. Reuse the pronoun exercises for follow-up substitutions.
+- [ ] Add [two objects](https://github.com/jernejvivod/german-etudes/issues/44) and [prepositional complements](https://github.com/jernejvivod/german-etudes/issues/45). Include *jemandem etwas erklären*, *jemanden etwas fragen*, *jemanden um etwas bitten* and *jemandem für etwas danken*. Give each object a clear role. Reuse the pronoun exercises for follow-up substitutions.
 
 ### 2. Hybrid — Substantivdeklination — produce the noun ending
 

@@ -1,6 +1,8 @@
 # German Etudes
 
-Short daily German grammar drills in a desktop app (Electron): adjective endings, the passive voice, prepositions, articles, pronouns, verb forms, word order, nominalisation, Funktionsverbgefüge.
+Short daily German grammar drills in a desktop app (Electron): adjective endings, the passive voice, prepositions, articles, pronouns, verb forms, word order, nominalisation, Verbrektion and Funktionsverbgefüge.
+
+**Verbrektion** starts with two verbs and the same person, then mixes 40 verbs across rounds. Type the full object, including any adjective. For *der neue Kollege*, compare *Ich möchte dem neuen Kollegen helfen* and *Ich möchte den neuen Kollegen unterstützen*. Mark it learnt in Progress for mixed Daily review without the opening pair. No Anki deck is required.
 
 With the *My Anki words* option, the drills use the words you have learnt in the Anki deck *Langenscheidt Basic German Vocabulary*. They favour the hard words (many lapses, low ease) that are due today or soon. The app only reads a snapshot of the collection and never changes it.
 
@@ -62,7 +64,7 @@ Scores stay in the local app profile. Older Blitz records have no timestamp and 
 
 ## Daily review
 
-What you have learnt is marked on **Progress**, linked under the two daily cards. It lists every topic with its parts (its checkbox options' choices, such as Passiv → Tenses → Präteritum), each with a *Sentences* box and, where the topic's fixed table holds that part, a *Table* box. Each topic's line has a switch per kind that ticks or clears all its parts at once; for a topic without parts (Funktionsverbgefüge, Anki-Sätze, the tables of Adjektivendungen and Nominalisierung) the switch is the mark itself. Changes save at once, and a count shows the parts and topics learnt. A topic needs a part ticked in each of its options (Passiv: a kind and a tense), and the parts have to make sense together; otherwise its line says what is missing and the daily exercises leave it out. Marks from before parts could be ticked show the parts they held.
+What you have learnt is marked on **Progress**, linked under the two daily cards. It lists every topic with its parts (its checkbox options' choices, such as Passiv → Tenses → Präteritum), each with a *Sentences* box and, where the topic's fixed table holds that part, a *Table* box. Each topic's line has a switch per kind that ticks or clears all its parts at once; for a topic without parts (Verbrektion, Funktionsverbgefüge, Anki-Sätze, the tables of Adjektivendungen and Nominalisierung) the switch is the mark itself. Changes save at once, and a count shows the parts and topics learnt. A topic needs a part ticked in each of its options (Passiv: a kind and a tense), and the parts have to make sense together; otherwise its line says what is missing and the daily exercises leave it out. Marks from before parts could be ticked show the parts they held.
 
 The **Daily review** on the home screen mixes sentences from every topic with parts ticked for Sentences, in equal shares, Short, Normal or Long (about 10, 20 or 30), the remainder going to the topics seen least recently. It uses exactly the ticked parts, the topic's current settings for the rest (hints, "with adjectives" …) and *My Anki words*. A day starts at 4:00. **Daily tables** covers every table marked learnt, least recently practised first. Choose Classic, Blitz or Table Breaker. Daily Blitz uses the same cue selector as topic Blitz and covers the entire table. Both games credit each table when you have answered every cell correctly, including retries. Classic credits the first check as before.
 
