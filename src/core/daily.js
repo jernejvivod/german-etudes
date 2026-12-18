@@ -15,28 +15,20 @@
 // A day starts at 4:00, so a late evening still counts as the day before. Unreadable data counts as none.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./store.js'), require('./scope.js'));
+    module.exports = factory(require('./store.js'), require('./scope.js'), require('./study-day.js'));
   } else {
-    root.Etudes.daily = factory(root.Etudes.store, root.Etudes.scope);
+    root.Etudes.daily = factory(root.Etudes.store, root.Etudes.scope, root.Etudes.studyDay);
   }
-})(globalThis, function (store, scope) {
+})(globalThis, function (store, scope, studyDay) {
   'use strict';
 
-  const ROLLOVER_HOURS = 4;
+  const { ROLLOVER_HOURS, dayOf } = studyDay;
   const LEARNT_KEY = 'etudes-learnt';
   const DAILY_KEY = 'etudes-daily';
   const KINDS = ['sentences', 'table'];
   const LENGTHS = [{ value: 10, label: 'Short' }, { value: 20, label: 'Normal' }, { value: 30, label: 'Long' }];
 
   const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-  const pad = (n) => String(n).padStart(2, '0');
-
-  // The local day (YYYY-MM-DD) a moment belongs to.
-  function dayOf(now = Date.now()) {
-    const d = new Date(now);
-    d.setHours(d.getHours() - ROLLOVER_HOURS); // wall-clock hours, so a DST change does not move the rollover
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  }
 
   // ---------- Marks ----------
 
