@@ -114,5 +114,5 @@
     return score.median < best.median;
   }
 
-  return { start, beats, CHALLENGE_MS };
+  return { start, beats, median, CHALLENGE_MS };
 });
