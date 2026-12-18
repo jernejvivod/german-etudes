@@ -29,7 +29,7 @@
 (function () {
   'use strict';
 
-  const { blitz, scores, scoreView, cues, questions, cloze, nav, mistakes, topics, vocab, store, scope, daily, progress } = window.Etudes;
+  const { blitz, scores, scoreView, cues, questions, cloze, nav, mistakes, topics, vocab, store, scope, daily, progress, decisions } = window.Etudes;
   const $ = (id) => document.getElementById(id);
 
   // The daily exercises, shown above the topics.
@@ -51,7 +51,8 @@
   // results: the first tries; review: the mistakes review (mistakes.js) once the round's items are done, else null.
   let drill = null; // { step, items, index, results: [{ item, grades }], review }
   let cells = []; // table inputs, block by block, each block column-major
-  let cellInfo = new Map(); // input → { idx, b, c, r, gap }
+  let cellInfo = new Map(); // input → table question with its column-major index
+  let recordCell; // classic grids can be checked repeatedly
   let blocks = []; // per block { start, rows, cols }
   let wrapped = false; // Enter at the last cell went back to a blank cell once; next time it checks
 
@@ -631,10 +632,15 @@
     // The grid itself is a cue. Keep its grading (including preposition case codes).
     const mode = fullBoard ? (source.id === 'adjectives' ? 'hybrid' : 'abstract') : session.mode.cue;
     const usedNouns = new Set();
+    const record = decisions.tableRecorder();
     const round = blitz.start(questions.fromTable(source.id, table), Math.random, undefined, {
       mode, fullBoard, timed: session.mode.game === 'challenge', completeTable: !!step.sourceTopic, onComplete: step.onChecked,
       adapt: q => vocab.withNouns(() => cues.adapt(source, table, own, mode, q, Math.random, !fullBoard), usedNouns),
-      onAnswer: (item, ok) => ok ? vocab.markShown(item.notes) : vocab.markMissed(item.notes),
+      onAnswer: (item, ok, ms) => {
+        record(item, ok, ms);
+        if (ok) vocab.markShown(item.notes);
+        else vocab.markMissed(item.notes);
+      },
     });
     if (fullBoard) return startTable(step, round);
     game = round;
@@ -798,6 +804,7 @@
     if (drill.review) drill.review = mistakes.check(drill.review, allOk);
     else {
       drill.results.push({ item, grades });
+      decisions.record(item.topic ? topics.find(t => t.id === item.topic) : topic, item, grades);
       if (allOk) vocab.markShown(item.notes);
       else vocab.markMissed(item.notes);
       drill.step.onChecked?.(item, allOk);
@@ -887,6 +894,8 @@
     $('tables').classList.toggle('breaking', !!board);
     wrapped = false;
     const spec = step.table;
+    const prompts = questions.fromTable((step.sourceTopic || topic).id, spec);
+    recordCell = decisions.tableRecorder();
     $('table-source').textContent = step.topicTitle || '';
     $('table-source').hidden = !step.topicTitle;
     $('table-title').textContent = spec.title;
@@ -923,7 +932,7 @@
           const cell = el('div', 'cell');
           cell.append(input);
           grid.append(cell);
-          cellInfo.set(input, { idx: cells.length, b, c, r, gap: questions.cellGap(block, c, r) });
+          cellInfo.set(input, { idx: cells.length, ...prompts[cells.length] });
           cells.push(input);
         });
       });
@@ -1063,8 +1072,10 @@
     let correct = 0;
     for (const input of cells) {
       removeFix(input);
-      const { gap } = cellInfo.get(input);
+      const question = cellInfo.get(input);
+      const { gap } = question;
       const ok = cloze.isCorrectGap(gap, input.value);
+      recordCell(question, ok);
       input.classList.toggle('ok', ok);
       input.classList.toggle('bad', !ok);
       input.readOnly = ok;

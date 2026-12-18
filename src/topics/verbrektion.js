@@ -234,6 +234,7 @@
       for (const verb of shuffle(pair, rnd)) {
         const item = buildItem(patterns.find(p => p.verb === verb), object, opening);
         item.prompt.label = 'Nominativ';
+        item.construction = 'direct';
         items.push(item);
       }
       direct = patterns.filter(p => !pair.includes(p.verb));
@@ -271,6 +272,7 @@
         items.push(twoObjects(p, nextPerson(), nextThing(p.things), part === 'one' ? replace : part, start()));
         if (part === 'one') replace = replace === 'person' ? 'thing' : 'person';
       }
+      items.at(-1).construction = part;
     }
     return { type: 'drill', label: 'Sentences', items, hint: 'Type the whole missing phrase in neutral order. Replace only nouns marked → pronoun.' };
   }

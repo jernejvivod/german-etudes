@@ -58,6 +58,8 @@ test('Blitz launch, keyboard play, correction, review, replay and exit', { skip,
         await key('Enter');
       }
       assert.equal(await text('#blitz-prompt'), '19 / 20 correct on first try');
+      assert.deepEqual(await evaluate("Etudes.mastery.totals(Etudes.mastery.list('table'))"),
+        { correct: 19, count: 20, accuracy: 0.95 });
       assert.equal(await text('#blitz-best'), 'New personal best!');
       await key('Enter');
       assert.equal(await text('#blitz-count'), '0 / 20');
@@ -74,6 +76,7 @@ test('60-second challenge stops at zero, reviews misses and starts fresh on repl
     await evaluate('window.testTime = 0; performance.now = () => window.testTime; true');
     await click('.blitz-challenge');
     assert.equal(await text('#blitz-count'), '60 s left');
+    await evaluate('window.testTime = 625');
     await type('wrong');
     await key('Enter');
     const ending = (await text('#blitz-feedback')).split(' · -')[1];
@@ -82,6 +85,7 @@ test('60-second challenge stops at zero, reviews misses and starts fresh on repl
     await type(ending);
     await key('Enter');
     assert.equal(await text('#blitz-prompt'), '0 correct in 60 seconds');
+    assert.deepEqual(await evaluate("Etudes.mastery.list('table').map(r => [r.correct, r.count, r.median])"), [[0, 1, 625]]);
     await key('Enter');
     assert.equal(await text('#blitz-count'), '60 s left');
     await click('#blitz-quit');

@@ -31,6 +31,8 @@ test('Table Breaker keyboard, correction, replay and return to classic tables', 
       await key('Enter');
     }
     assert.equal(await text('#breaker-count'), '48 / 48 cleared');
+    assert.deepEqual(await evaluate("Etudes.mastery.totals(Etudes.mastery.list('table'))"),
+      { correct: 47, count: 48, accuracy: 47 / 48 });
     assert.equal(await text('#breaker-feedback'), '47 / 48 correct on first try · New personal best!');
     await click('#breaker-scores');
     assert.equal(await screen(), 'scores');
