@@ -87,7 +87,7 @@
       if (review) review = mistakes.check(review, ok);
       else {
         const duration = clock() - since;
-        options.onAnswer?.(item, ok);
+        options.onAnswer?.(item, ok, duration);
         activeMs += duration;
         times.push(duration);
         if (!ok) missed.push(item);

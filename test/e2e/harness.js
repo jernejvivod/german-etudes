@@ -196,9 +196,7 @@ function driver(send, dir, saidPath) {
   return { send, evaluate, waitFor, screen, focused, toast, leaveBar, click, text, key, type, shot, openTopic, choose, checkedChoices, tickPart, tickTopic, learnt, shown, fill, check, checked, verdictOk, reviewing, sentence, useSentences, finishDrill, said, ranOnTempProfile };
 }
 
-// Starts the app on a throwaway profile, waits for its topic list and German voice, runs fn(app) and closes it again.
-async function withApp(fn) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'etudes-e2e-'));
+async function visit(dir, fn) {
   const saidPath = path.join(dir, 'said.log');
   const { child, ready } = launch(dir, saidPath);
   let cdp;
@@ -216,6 +214,15 @@ async function withApp(fn) {
       child.kill();
       await new Promise((resolve) => child.once('exit', resolve));
     }
+  }
+}
+
+// Each visit starts a fresh process. Only visits in this test share the temporary profile.
+async function withApp(...visits) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'etudes-e2e-'));
+  try {
+    for (const fn of visits) await visit(dir, fn);
+  } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
