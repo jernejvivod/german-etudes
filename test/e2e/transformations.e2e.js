@@ -21,7 +21,7 @@ test('Satzumformungen mixes all groups, retries a missed clause and pairs passiv
       const expected = lookup.get(await source() + await target());
       assert.ok(expected);
       assert.equal(await focused(), 'Missing phrase or clause');
-      const punctuation = /^[.,!]/.exec(expected.after)?.[0] || '';
+      const punctuation = /^[.,!?]/.exec(expected.after)?.[0] || '';
       await type(kinds.size ? expected.answer + punctuation : '?');
       await go();
       assert.equal(await verdictOk(), kinds.size !== 0);
@@ -61,4 +61,30 @@ test('Daily review uses only marked transformations', { skip, timeout: 90000 }, 
       await go();
     });
     assert.equal(missed, 20);
+  }));
+
+test('Daily review mixes just the marked question and infinitive groups with typed punctuation', { skip, timeout: 90000 }, () =>
+  withApp(async ({ click, tickPart, openTopic, key, text, type, verdictOk, finishDrill }) => {
+    const kinds = ['wQuestions', 'yesNo', 'alternatives', 'need', 'obligation'];
+    const lookup = new Map(kinds.flatMap(k => pools[k].map(p => [p.label + p.source, { ...p, kind: k }])));
+    await click('#speak-toggle');
+    await click('#btn-progress');
+    await click('#progress [aria-controls="progress-parts-transformations"]');
+    for (const kind of kinds) await tickPart('transformations', 'sentences', 'kinds', kind);
+    await key('Escape');
+    await openTopic('daily');
+    await key('Enter');
+    const seen = new Set();
+    const { missed } = await finishDrill(async go => {
+      const p = lookup.get(await text('#prompt'));
+      const value = p.alts[0] || p.answer;
+      const miss = !seen.has(p.kind);
+      await type(miss ? '?' : value + p.after);
+      await go();
+      assert.equal(await verdictOk(), !miss);
+      assert.equal(await text('#feedback .answer'), p.before + (miss ? p.answer : value) + p.after);
+      seen.add(p.kind);
+    });
+    assert.equal(missed, kinds.length);
+    assert.equal(await text('#summary-score'), '15 / 20 sentences correct');
   }));

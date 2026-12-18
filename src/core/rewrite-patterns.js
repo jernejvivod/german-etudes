@@ -1,9 +1,9 @@
 // Reviewed clause pairs. Each side fixes the text outside the rewrite, including punctuation.
 // The shared key keeps the reverse exercise out of the round until other examples have been used.
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./cloze.js'));
-  else root.Etudes.rewritePatterns = factory(root.Etudes.cloze);
-})(globalThis, function (cloze) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./cloze.js'), require('./verbs.js'));
+  else root.Etudes.rewritePatterns = factory(root.Etudes.cloze, root.Etudes.verbs);
+})(globalThis, function (cloze, verbs) {
   'use strict';
 
   const bank = {};
@@ -204,6 +204,148 @@
   wish('fragen', 'habe ich nicht nach dem Weg gefragt', 'hätte', 'nach dem Weg gefragt');
   wish('kommen', 'bin ich nicht pünktlich gekommen', 'wäre', 'pünktlich gekommen');
   wish('mitnehmen', 'habe ich den Schirm nicht mitgenommen', 'hätte', 'den Schirm mitgenommen');
+
+  // Embed third-person questions so that no change of speaker or addressee is implied.
+  function question(word, direct, embedded, lead = 'Weißt du') {
+    const yesNo = embedded.startsWith('ob ');
+    const end = lead === 'Weißt du' ? '?' : '.';
+    pair(yesNo ? 'yesNo' : 'wQuestions', word,
+      form('Direkte Frage', '', direct, '?'),
+      form('Indirekte Frage', lead + ', ', embedded, end),
+      (yesNo ? 'Introduce a yes/no question with ob.' : 'Keep the question word or phrase.') +
+        ' Put the finite verb last and rejoin any separable prefix.',
+      (yesNo ? 'Drop ob and start with the finite verb.' : 'Put the finite verb after the question phrase.') +
+        ' Split off a separable prefix in the simple tenses.');
+  }
+  question('abfahren', 'Wann fährt der Zug ab', 'wann der Zug abfährt');
+  question('wohnen', 'Wo wohnt Lea', 'wo Lea wohnt', 'Ich weiß nicht');
+  question('kommen', 'Woher kommt der neue Kollege', 'woher der neue Kollege kommt');
+  question('mitbringen', 'Was hat Ben mitgebracht', 'was Ben mitgebracht hat', 'Mich interessiert');
+  question('beginnen', 'Um wie viel Uhr beginnt der Kurs', 'um wie viel Uhr der Kurs beginnt');
+  question('anrufen', 'Wen ruft Anna an', 'wen Anna anruft', 'Ich weiß nicht');
+  question('sprechen', 'Mit wem spricht die Ärztin', 'mit wem die Ärztin spricht');
+  question('kosten', 'Wie viel kosten die Karten', 'wie viel die Karten kosten', 'Mich interessiert');
+  question('gehen', 'Warum musste Tim gehen', 'warum Tim gehen musste');
+  question('fahren', 'Wohin sind die Gäste gefahren', 'wohin die Gäste gefahren sind', 'Ich weiß nicht');
+  question('bleiben', 'Wie lange bleibt der Laden offen', 'wie lange der Laden offen bleibt');
+  question('gehören', 'Wem gehört das Fahrrad', 'wem das Fahrrad gehört', 'Ich weiß nicht');
+  question('nehmen', 'Welchen Bus muss Lea nehmen', 'welchen Bus Lea nehmen muss');
+  question('aufstehen', 'Wann stand Paul auf', 'wann Paul aufstand', 'Mich interessiert');
+  question('warten', 'Worauf warten die Kinder', 'worauf die Kinder warten');
+  question('fahren', 'Fährt der Zug heute', 'ob der Zug heute fährt');
+  question('ankommen', 'Ist der Bus angekommen', 'ob der Bus angekommen ist', 'Ich weiß nicht');
+  question('mitkommen', 'Kommen die Kinder mit', 'ob die Kinder mitkommen');
+  question('bleiben', 'Kann Jana bleiben', 'ob Jana bleiben kann', 'Mich interessiert');
+  question('öffnen', 'Öffnet das Museum morgen', 'ob das Museum morgen öffnet');
+  question('anrufen', 'Hat Tom angerufen', 'ob Tom angerufen hat', 'Ich weiß nicht');
+  question('regnen', 'Regnet es noch', 'ob es noch regnet');
+  question('arbeiten', 'Mussten die Eltern arbeiten', 'ob die Eltern arbeiten mussten', 'Mich interessiert');
+  question('ausfallen', 'Fiel der Unterricht aus', 'ob der Unterricht ausfiel');
+  question('bestellen', 'Haben die Gäste bestellt', 'ob die Gäste bestellt haben', 'Ich weiß nicht');
+  question('bezahlen', 'Muss der Kunde bezahlen', 'ob der Kunde bezahlen muss');
+  question('sein', 'War das Fenster offen', 'ob das Fenster offen war', 'Ich weiß nicht');
+  question('brauchen', 'Braucht Mia Hilfe', 'ob Mia Hilfe braucht');
+  question('aufhören', 'Hört der Regen bald auf', 'ob der Regen bald aufhört', 'Mich interessiert');
+  question('schlafen', 'Schläft das Baby schon', 'ob das Baby schon schläft');
+
+  // A finite clause works for either subject. In the decision task request the
+  // infinitive whenever possible, so a valid but less specific rewrite isn't implied.
+  function alternative(word, main, second, link, finite, short, variants = []) {
+    const before = main + ', ';
+    const target = (label, tail) => form(label, before, link + ' ' + tail, '.',
+      link === 'statt' ? ['anstatt ' + tail] : []);
+    const clause = target('Mit ' + link + ' dass', 'dass ' + finite);
+    const reason = short
+      ? 'The same person performs both actions. Omit the repeated subject and use ' + link + ' with a zu-infinitive.'
+      : 'The subjects differ. Keep the second subject and use ' + link + ' dass with the finite verb last.';
+    if (short) {
+      pair('alternatives', word, clause, target('Mit ' + link + ' … zu', short), reason,
+        'Repeat the subject after ' + link + ' dass and put the finite verb last. Keep the original tense.');
+    }
+    const label = 'Mit ' + link + ' · wenn möglich mit zu, sonst mit dass';
+    const choice = target(label, short || 'dass ' + finite);
+    choice.alts.push(...variants);
+    bank.alternatives.push({ word, key: sentence(clause), source: main + '. ' + second + '.', ...choice, explain: reason });
+  }
+  alternative('verabschieden', 'Er geht', 'Er verabschiedet sich nicht', 'ohne', 'er sich verabschiedet', 'sich zu verabschieden');
+  alternative('bezahlen', 'Ich gehe', 'Ich bezahle nicht', 'ohne', 'ich bezahle', 'zu bezahlen');
+  alternative('anklopfen', 'Wir treten ein', 'Wir klopfen nicht an', 'ohne', 'wir anklopfen', 'anzuklopfen');
+  alternative('fragen', 'Du nimmst mein Rad', 'Du fragst mich nicht', 'ohne', 'du mich fragst', 'mich zu fragen');
+  alternative('anhalten', 'Er fährt weiter', 'Er hält nicht an', 'ohne', 'er anhält', 'anzuhalten');
+  alternative('zuhören', 'Ihr redet', 'Ihr hört nicht zu', 'ohne', 'ihr zuhört', 'zuzuhören');
+  alternative('unterschreiben', 'Ich schicke das Formular ab', 'Ich unterschreibe es nicht', 'ohne', 'ich es unterschreibe', 'es zu unterschreiben');
+  alternative('antworten', 'Er legte auf', 'Er antwortete nicht', 'ohne', 'er antwortete', 'zu antworten');
+  alternative('lernen', 'Er spielt', 'Er lernt nicht', 'statt', 'er lernt', 'zu lernen');
+  alternative('anrufen', 'Ich schreibe dir', 'Ich rufe dich nicht an', 'statt', 'ich dich anrufe', 'dich anzurufen');
+  alternative('aufstehen', 'Du bleibst liegen', 'Du stehst nicht auf', 'statt', 'du aufstehst', 'aufzustehen');
+  alternative('warten', 'Wir gingen weiter', 'Wir warteten nicht', 'statt', 'wir warteten', 'zu warten');
+  alternative('aufräumen', 'Ihr seht fern', 'Ihr räumt nicht auf', 'statt', 'ihr aufräumt', 'aufzuräumen');
+  alternative('kochen', 'Er bestellt Pizza', 'Er kocht nicht', 'statt', 'er kocht', 'zu kochen');
+  alternative('fliegen', 'Wir nehmen den Zug', 'Wir fliegen nicht', 'statt', 'wir fliegen', 'zu fliegen');
+  alternative('merken', 'Lea geht', 'Ben merkt es nicht', 'ohne', 'Ben es merkt', null, ['ohne dass es Ben merkt']);
+  alternative('aufwachen', 'Ich öffne die Tür', 'Das Baby wacht nicht auf', 'ohne', 'das Baby aufwacht');
+  alternative('wissen', 'Er reist ab', 'Seine Eltern wissen nichts davon', 'ohne', 'seine Eltern davon wissen', null,
+    ['ohne dass seine Eltern etwas davon wissen', 'ohne dass seine Eltern davon etwas wissen']);
+  alternative('helfen', 'Wir lösen das Problem', 'Der Lehrer hilft uns nicht', 'ohne', 'der Lehrer uns hilft', null, ['ohne dass uns der Lehrer hilft']);
+  alternative('fahren', 'Ich fahre', 'Paul fährt nicht', 'statt', 'Paul fährt');
+  alternative('kochen', 'Wir kochen', 'Die Kinder kochen nicht', 'statt', 'die Kinder kochen');
+  alternative('aufräumen', 'Ben räumt auf', 'Lea räumt nicht auf', 'statt', 'Lea aufräumt');
+  alternative('einkaufen', 'Ihr kauft ein', 'Wir kaufen nicht ein', 'statt', 'wir einkaufen');
+
+  const zu = word => verbs.zuInfinitive(verbs.verb(word));
+  for (const [subject, modal, need, complement, word] of [
+    ['Du', 'musst', 'brauchst', 'das Fenster', 'öffnen'],
+    ['Wir', 'müssen', 'brauchen', 'ihn', 'anrufen'],
+    ['Ich', 'muss', 'brauche', 'das Buch', 'mitbringen'],
+    ['Ihr', 'müsst', 'braucht', '', 'aufstehen'],
+    ['Paul', 'muss', 'braucht', '', 'mitkommen'],
+    ['Die Kinder', 'müssen', 'brauchen', '', 'bezahlen'],
+    ['Du', 'musst', 'brauchst', '', 'warten'],
+    ['Wir', 'müssen', 'brauchen', '', 'umsteigen'],
+    ['Lena', 'muss', 'braucht', 'den Text', 'abschreiben'],
+    ['Ihr', 'müsst', 'braucht', 'euch', 'anmelden'],
+    ['Ich', 'muss', 'brauche', 'dich', 'abholen'],
+    ['Die Gäste', 'müssen', 'brauchen', '', 'einkaufen'],
+    ['Er', 'muss', 'braucht', 'mir', 'antworten'],
+    ['Du', 'musst', 'brauchst', 'die Karten', 'bestellen'],
+    ['Wir', 'müssen', 'brauchen', 'die Ausweise', 'vorzeigen'],
+  ]) {
+    const before = subject + ' ';
+    const negative = (complement ? complement + ' ' : '') + 'nicht ';
+    pair('need', word, form('Mit nicht müssen', before, modal + ' ' + negative + word),
+      form('Mit nicht brauchen … zu', before, need + ' ' + negative + zu(word)),
+      'There is no obligation. Use the requested brauchen construction with nicht and ' + zu(word) + '.',
+      'Negate the obligation with nicht and use the bare infinitive after müssen.');
+  }
+
+  for (const [subject, modal, auxiliary, complement, word, participle] of [
+    ['Du', 'musst', 'hast', 'den Schlüssel', 'abgeben'],
+    ['Ihr', 'müsst', 'habt', 'die Tür', 'abschließen'],
+    ['Die Kinder', 'müssen', 'haben', 'das Zimmer', 'aufräumen'],
+    ['Wir', 'müssen', 'haben', 'die Regeln', 'einhalten'],
+    ['Jeder Gast', 'muss', 'hat', 'das Formular', 'ausfüllen'],
+    ['Ich', 'muss', 'habe', 'die Rechnung', 'prüfen'],
+    ['Der Fahrer', 'muss', 'hat', 'die Schilder', 'beachten'],
+    ['Die Mieter', 'müssen', 'haben', 'den Vertrag', 'unterschreiben'],
+    ['Die Bücher', 'müssen', 'sind', 'bis Freitag', 'zurückgeben', 'zurückgegeben'],
+    ['Das Licht', 'muss', 'ist', 'beim Verlassen des Raums', 'ausschalten', 'ausgeschaltet'],
+    ['Der Antrag', 'muss', 'ist', 'schriftlich', 'einreichen', 'eingereicht'],
+    ['Die Fenster', 'müssen', 'sind', 'abends', 'schließen', 'geschlossen'],
+    ['Die Ware', 'muss', 'ist', 'sofort', 'kontrollieren', 'kontrolliert'],
+    ['Die Briefe', 'müssen', 'sind', 'nach Datum', 'sortieren', 'sortiert'],
+    ['Das Geschirr', 'muss', 'ist', 'nach dem Essen', 'abwaschen', 'abgewaschen'],
+  ]) {
+    const before = subject + ' ';
+    const middle = ' ' + complement + ' ';
+    const construction = participle ? 'sein' : 'haben';
+    const role = participle ? 'The subject receives the action.' : 'The subject must perform the action.';
+    pair('obligation', word,
+      form('Pflicht · mit müssen' + (participle ? ' im Passiv' : ' im Aktiv'), before,
+        modal + middle + (participle ? participle + ' werden' : word)),
+      form('Pflicht · mit haben oder sein + zu', before, auxiliary + middle + zu(word)),
+      role + ' Express the obligation with ' + construction + ' and ' + zu(word) + '.',
+      role + ' Use müssen with ' + (participle ? 'the participle and werden.' : 'the bare infinitive.'));
+  }
 
   return bank;
 });
