@@ -18,6 +18,8 @@
     nom: 'Nominalisieren', verb: 'Verbalisieren',
     connector: 'Konnektoren', conditional: 'Mit und ohne wenn',
     infinitive: 'dass ↔ zu', purpose: 'um … zu / damit', attribute: 'Partizipialattribute',
+    wQuestions: 'W-Fragen · direkt ↔ indirekt', yesNo: 'Ja/Nein-Fragen · direkt ↔ indirekt',
+    alternatives: 'ohne / statt · zu oder dass', need: 'nicht brauchen … zu', obligation: 'haben / sein … zu',
     reported: 'Indirekte Rede', wish: 'Konjunktiv II · Wünsche', modal: 'Passiv mit Modalverb',
   };
   const kinds = Object.keys(labels);
@@ -122,7 +124,7 @@
 
   function itemFor(kind, p, note) {
     const gap = cloze.gap('rewrite', 'Missing phrase or clause', '', p.answer, {
-      alts: p.alts || [], punctuation: /^[.,!]/.exec(p.after)?.[0],
+      alts: p.alts || [], punctuation: /^[.,!?]/.exec(p.after)?.[0],
     });
     return {
       kind, key: p.key, prompt: { label: p.label, text: p.source },

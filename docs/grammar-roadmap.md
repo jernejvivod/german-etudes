@@ -92,9 +92,9 @@ The [Passive challenge](https://github.com/jernejvivod/german-etudes/issues/33) 
 | --- | --- | --- |
 | Hybrid | [Local prepositions · implemented](https://github.com/jernejvivod/german-etudes/issues/52) | Choose the preposition and article for *Wo? Wohin? Woher?* Compare *beim Arzt / zum Arzt / vom Arzt*, *zu Hause / nach Hause / von zu Hause*, *in Deutschland / nach Deutschland / aus Deutschland* and *in der Schweiz / in die Schweiz / aus der Schweiz*. |
 | Etudes | [Temporal prepositions · implemented](https://github.com/jernejvivod/german-etudes/issues/53) | Contrast *seit drei Jahren*, *vor drei Jahren*, *in drei Jahren* and *für drei Jahre*. Supply a time reference or English cue so only the intended meaning fits. Practise *ab, von … an, bis, bis zu, innerhalb, während, bei, am, um, im*. |
-| Etudes | Infinitives and finite clauses | Satzumformungen covers *dass* ↔ *zu* and *um … zu* versus *damit*. Extend this with *ohne / statt … zu* vs. *ohne / statt dass*, *nicht brauchen … zu* and *haben / sein … zu*. |
+| Etudes | [Infinitives and finite clauses · implemented](https://github.com/jernejvivod/german-etudes/issues/56) | Satzumformungen covers *dass* ↔ *zu*, *um … zu* versus *damit*, *ohne / statt … zu* vs. *ohne / statt dass*, *nicht brauchen … zu* and *haben / sein … zu*. |
 | Hybrid | Pronominal adverbs with clauses | Recall the fixed preposition in Anki. In Etudes, extend noun replacement to *Ich freue mich darauf, dich zu sehen*, *Ich freue mich darüber, dass du gekommen bist* and *Es hängt davon ab, ob wir Zeit haben*. |
-| Etudes | Direct and indirect questions | Turn *Wann fährt der Zug ab?* into *Weißt du, wann der Zug abfährt?* Contrast with *Weißt du, ob der Zug heute fährt?* |
+| Etudes | [Direct and indirect questions · implemented](https://github.com/jernejvivod/german-etudes/issues/55) | Turn *Wann fährt der Zug ab?* into *Weißt du, wann der Zug abfährt?* Contrast with *Weißt du, ob der Zug heute fährt?* |
 
 ## Later — range and nuance
 
