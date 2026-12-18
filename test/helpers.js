@@ -54,7 +54,7 @@ function ankiNote(word, fields = {}) {
 }
 
 // Every topic, in the app's order (the scripts in index.html).
-const registry = () => ['adjectives', 'passive', 'prepositions', 'place-time', 'determiners', 'pronouns', 'verbforms', 'wordorder', 'nominal', 'verbrektion', 'nouns', 'transformations', 'fvg', 'anki']
+const registry = () => ['adjectives', 'passive', 'prepositions', 'place-time', 'determiners', 'articles', 'pronouns', 'verbforms', 'wordorder', 'nominal', 'verbrektion', 'nouns', 'transformations', 'fvg', 'anki']
   .map((id) => require(`../src/topics/${id}.js`));
 
 module.exports = { mulberry32, findItem, fakeStorage, isolateStorage, ankiNote, registry };

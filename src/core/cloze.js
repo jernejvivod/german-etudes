@@ -33,6 +33,8 @@
 
   // Accepts the bare answer ("er") or prefix + answer ("der"), for the answer and each alternative.
   function isCorrectGap(gap, input) {
+    // Article choice requires a deliberate answer even when the noun stands alone.
+    if (gap.explicitZero && !gap.answer) return /^(0|∅)$/.test(String(input ?? '').trim());
     if (gap.exact) return [gap.answer, ...(gap.alts || [])].includes(String(input || '').trim().replace(/\s+/g, ' '));
     const v = normalize(withoutPunctuation(gap, input));
     return [gap.answer, ...(gap.alts || [])].some((a) => {
@@ -99,6 +101,7 @@
 
   // What the learner typed, for the mistakes list: the whole word as typed, or prefix-ending.
   function typed(gap, value) {
+    if (gap.explicitZero) return String(value ?? '').trim() || '(blank)';
     if (gap.exact) return String(value || '').trim() || '∅'; // as typed: the case is what was wrong (ihren / Ihren)
     const v = normalize(value);
     if (!gap.prefix) return v || '∅';
