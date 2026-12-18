@@ -103,7 +103,7 @@ The [Passive challenge](https://github.com/jernejvivod/german-etudes/issues/33) 
 | Hybrid | Adjectives and nouns with fixed prepositions | *stolz auf, zufrieden mit, abhängig von, Interesse an, Angst vor, die Suche nach*. Reuse the Anki pairs and ask for the whole complement in Etudes. |
 | Hybrid | Comparisons | Recall irregular forms in Anki. Practise comparisons in Etudes with *größer als, genauso groß wie, als ob er müde wäre, als wäre er müde* |
 | Hybrid | Separable and inseparable prefixes | Learn the two meanings in Anki. In Etudes, use meaning cues for *Er fährt das Schild um* vs. *Er umfährt das Hindernis*. |
-| Etudes | Article choice | *Er ist Arzt. Er ist ein guter Arzt.* Include zero article as a deliberate answer. |
+| Etudes | [Article choice · implemented](https://github.com/jernejvivod/german-etudes/issues/54) | *Er ist Arzt. Er ist ein guter Arzt.* Include zero article as a deliberate answer. |
 | Etudes | Conditionals | Contrast real, hypothetical and counterfactual situations. Rewrite past conditions with *Hätte ich das gewusst, …*. |
 | Etudes | Impersonal and placeholder *es* | Compare *Es regnet / Heute regnet es* with *Es kommen viele Gäste / Heute kommen viele Gäste*. |
 | Etudes | Indefinite pronouns | *man / einen / einem*, *jemand / niemand*, *etwas / nichts* |
