@@ -41,7 +41,7 @@ test('every group can fill all presets without repeating a source, with one whol
   }
   const mixed = round(t.defaults.kinds);
   assert.equal(new Set(mixed.map(i => i.prompt.text)).size, 30);
-  for (const kind of t.defaults.kinds) assert.ok(mixed.filter(i => i.kind === kind).length >= 2);
+  for (const kind of t.defaults.kinds) assert.ok(mixed.filter(i => i.kind === kind).length >= Math.floor(mixed.length / t.defaults.kinds.length));
 });
 
 test('passive retains the agent, tense and number, including expanded von dem and irregular participles', () => {
@@ -144,5 +144,76 @@ test('Daily review keeps selected groups and avoids material already drawn, even
     assert.deepEqual(new Set(own.map(i => i.kind)), new Set(['nom', 'passive']));
     const keys = new Set(items.filter(i => i.topic !== t.id).map(i => i.key || i.verb));
     assert.ok(own.every(i => !keys.has(i.key)));
+  }
+});
+
+test('embedded questions retain the question phrase or take ob and rejoin separable prefixes', () => {
+  const direct = 'Wann fährt der Zug ab?';
+  const indirect = 'Weißt du, wann der Zug abfährt?';
+  const forward = example('wQuestions', direct);
+  assert.equal(cloze.text(forward), indirect);
+  assert.ok(accepts(forward, 'wann der Zug abfährt?'));
+  for (const bad of ['wann fährt der Zug ab', 'ob der Zug abfährt', 'wann der Zug fährt ab', 'wann der Zug abfährt??']) {
+    assert.ok(!accepts(forward, bad));
+  }
+  const reverse = example('wQuestions', indirect);
+  assert.ok(accepts(reverse, direct));
+  assert.equal(cloze.text(reverse), direct);
+  assert.equal(cloze.text(example('wQuestions', 'Mit wem spricht die Ärztin?')), 'Weißt du, mit wem die Ärztin spricht?');
+  const yesNo = example('yesNo', 'Fährt der Zug heute?');
+  assert.ok(accepts(yesNo, 'ob der Zug heute fährt'));
+  assert.ok(!accepts(yesNo, 'dass der Zug heute fährt'));
+  assert.ok(!accepts(yesNo, 'ob fährt der Zug heute'));
+  const past = example('yesNo', 'Haben die Gäste bestellt?');
+  assert.equal(cloze.text(past), 'Ich weiß nicht, ob die Gäste bestellt haben.');
+  assert.ok(!accepts(past, 'ob die Gäste bestellt hat'));
+  assert.ok(!accepts(past, 'ob die Gäste bestellt haben?'));
+  assert.ok(accepts(example('yesNo', 'Mich interessiert, ob die Eltern arbeiten mussten.'), 'Mussten die Eltern arbeiten?'));
+});
+
+test('ohne and statt preserve the subject and allow anstatt in both directions', () => {
+  assert.ok(accepts(example('alternatives', 'Wir treten ein. Wir klopfen nicht an.'), 'ohne anzuklopfen'));
+  const change = example('alternatives', 'Ich öffne die Tür. Das Baby wacht nicht auf.');
+  assert.ok(accepts(change, 'ohne dass das Baby aufwacht'));
+  assert.ok(!accepts(change, 'ohne aufzuwachen'));
+  const same = example('alternatives', 'Ich schreibe dir. Ich rufe dich nicht an.');
+  const variant = 'anstatt dich anzurufen.';
+  assert.ok(accepts(same, variant));
+  assert.equal(cloze.text(same.feedback(same, cloze.grade(same, [variant]))), 'Ich schreibe dir, anstatt dich anzurufen.');
+  assert.ok(accepts(example('alternatives', 'Ich schreibe dir, statt dich anzurufen.'), 'anstatt dass ich dich anrufe'));
+  assert.ok(!accepts(example('alternatives', 'Ben räumt auf. Lea räumt nicht auf.'), 'statt aufzuräumen'));
+});
+
+test('need and obligation preserve agreement, negation, voice and separable infinitives', () => {
+  const need = example('need', 'Ihr müsst euch nicht anmelden.');
+  assert.equal(cloze.text(need), 'Ihr braucht euch nicht anzumelden.');
+  for (const bad of ['braucht euch anzumelden', 'braucht euch nicht anmelden', 'braucht euch nicht zu anmelden']) {
+    assert.ok(!accepts(need, bad));
+  }
+  assert.ok(accepts(example('need', 'Wir brauchen ihn nicht anzurufen.'), 'müssen ihn nicht anrufen'));
+  const active = example('obligation', 'Du musst den Schlüssel abgeben.');
+  assert.ok(accepts(active, 'hast den Schlüssel abzugeben'));
+  assert.ok(!accepts(active, 'bist den Schlüssel abzugeben'));
+  assert.equal(cloze.text(example('obligation', 'Die Bücher müssen bis Freitag zurückgegeben werden.')),
+    'Die Bücher sind bis Freitag zurückzugeben.');
+  assert.ok(accepts(example('obligation', 'Der Antrag ist schriftlich einzureichen.'), 'muss schriftlich eingereicht werden'));
+});
+
+test('every new rewrite accepts its variants, keeps marked material and delays reverse prompts', () => {
+  const note = ankiNote('abfahren');
+  vocab.useNotes([note]);
+  for (const k of ['wQuestions', 'yesNo', 'alternatives', 'need', 'obligation']) {
+    const items = round([k], t.pools[k].length, 19, 'anki');
+    if (k === 'wQuestions') assert.deepEqual(items.flatMap(i => i.notes), [note, note]);
+    assert.equal(new Set(items.slice(0, 15).map(i => i.key)).size, 15);
+    assert.deepEqual(new Set(items.map(i => i.prompt.text)), new Set(t.pools[k].map(p => p.source)));
+    for (const item of items) {
+      const [gap] = cloze.gaps(item);
+      for (const answer of [gap.answer, ...gap.alts]) {
+        const input = answer + gap.punctuation;
+        assert.ok(accepts(item, input), input);
+        assert.equal(cloze.text(item.feedback(item, cloze.grade(item, [input]))), item.tokens[0] + answer + item.tokens[2]);
+      }
+    }
   }
 });

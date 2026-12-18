@@ -53,7 +53,7 @@ test('every topic in the registry\'s order, with its checkboxes options as parts
     anki: [],
   });
   assert.equal(result.total, EXPECTED_TOTAL);
-  assert.equal(result.total, 85);
+  assert.equal(result.total, 90);
   assert.equal(result.learnt, 0);
   assert.equal(result.marked, 0);
   assert.ok(result.topics.every((t) => !t.open));
