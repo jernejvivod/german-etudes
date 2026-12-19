@@ -844,7 +844,11 @@
 
   function generateRound(settings, rnd = Math.random) {
     const source = settings.vocab || 'builtin';
-    const mine = source === 'anki' ? vocab.deckShare(deckItems(settings.tenses), settings.length, rnd) : [];
+    // The standalone Perfekt exercise also uses pluperfect cards for the
+    // auxiliary + participle drill. Daily and focused review must stay in scope.
+    const deck = source === 'anki' ? deckItems(settings.tenses) : [];
+    const pool = settings.exactTenses ? deck.filter(i => settings.tenses.includes(i.tense)) : deck;
+    const mine = source === 'anki' ? vocab.deckShare(pool, settings.length, rnd) : [];
     const recent = [];
     const items = [...mine];
     let queue = [];
@@ -961,6 +965,7 @@
       },
     ],
     sentences,
+    reviewSentences: (settings, n, rnd) => sentences({ ...settings, exactTenses: true }, n, rnd),
     // Rebuild previously seen cells without advancing the irregular-verb rotation.
     extraTables(rows) {
       const wanted = new Set(rows.flatMap(r => JSON.parse(r.id).slice(1, 3)));
