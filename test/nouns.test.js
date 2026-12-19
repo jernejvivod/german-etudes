@@ -57,6 +57,16 @@ test('rounds balance the selected groups and give the number without revealing t
   for (const k of ['weak', 'mixed']) assert.equal(new Set(round([k], 3).map(i => i.case)).size, 3);
 });
 
+test('a long Daily review exhausts every available noun frame before repeating', () => {
+  for (const [kind, { entries }] of Object.entries(nouns.groups)) {
+    const size = entries.flatMap(e => Object.values(e.frames).flat()).length;
+    const items = round([kind], 50);
+    assert.equal(items.length, 50);
+    assert.equal(new Set(items.map(cloze.text)).size, Math.min(size, 50), kind);
+    assert.equal(new Set(items.slice(0, size).map(cloze.text)).size, Math.min(size, 50), kind);
+  }
+});
+
 test('feedback keeps the accepted variant without changing the model answer', () => {
   const item = round(['genitive'], 20).find(i => i.lemma === 'Tag');
   for (const wrong of ['des', 'des Tag', 'dem Tag', 'des Tageses']) assert.equal(cloze.grade(item, [wrong])[0].ok, false);

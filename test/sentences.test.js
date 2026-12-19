@@ -34,7 +34,7 @@ test.after(() => V.useNotes([]));
 test('every sentence topic gives n sentences in the shape the drill and the Daily review need', () => {
   for (const t of TOPICS) {
     assert.equal(typeof t.sentences, 'function', t.id);
-    for (const n of [1, 2, 7, 30]) {
+    for (const n of [1, 2, 7, 30, 50]) {
       const settings = { ...t.defaults };
       const step = t.sentences(settings, n, mulberry32(n));
       const what = `${t.id}, ${n}`;

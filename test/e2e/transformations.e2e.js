@@ -60,7 +60,7 @@ test('Daily review uses only marked transformations', { skip, timeout: 90000 }, 
       assert.match(await text('#prompt .prompt-label'), /^Indirekte Rede/);
       await go();
     });
-    assert.equal(missed, 20);
+    assert.equal(missed, 30);
   }));
 
 test('Daily review mixes just the marked question and infinitive groups with typed punctuation', { skip, timeout: 90000 }, () =>
@@ -86,5 +86,5 @@ test('Daily review mixes just the marked question and infinitive groups with typ
       seen.add(p.kind);
     });
     assert.equal(missed, kinds.length);
-    assert.equal(await text('#summary-score'), '15 / 20 sentences correct');
+    assert.equal(await text('#summary-score'), '25 / 30 sentences correct');
   }));

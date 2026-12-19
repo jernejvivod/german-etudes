@@ -147,6 +147,16 @@ test('Daily review keeps selected groups and avoids material already drawn, even
   }
 });
 
+test('a review still works after other topics have used every source verb or noun', () => {
+  for (const kind of ['passive', 'nom']) {
+    const all = [...new Set(t.pools[kind].map(p => p.key))];
+    const used = all.map(key => kind === 'passive' ? { topic: 'passive', verb: key } : { topic: 'nominal', key });
+    const draw = previous => t.reviewSentences({ ...t.defaults, kinds: [kind] }, 25, mulberry32(4), previous).items;
+    assert.equal(draw(used).length, 25);
+    assert.ok(draw(used.slice(1)).every(i => i.key === all[0]));
+  }
+});
+
 test('embedded questions retain the question phrase or take ob and rejoin separable prefixes', () => {
   const direct = 'Wann fährt der Zug ab?';
   const indirect = 'Weißt du, wann der Zug abfährt?';
