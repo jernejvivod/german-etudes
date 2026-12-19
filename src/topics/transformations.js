@@ -127,7 +127,7 @@
       alts: p.alts || [], punctuation: /^[.,!?]/.exec(p.after)?.[0],
     });
     return {
-      kind, key: p.key, prompt: { label: p.label, text: p.source },
+      kind, key: p.key, direction: p.direction, prompt: { label: p.label, text: p.source },
       tokens: [p.before, gap, p.after], notes: note ? [note] : [], tags: [], explain: p.explain, feedback: cloze.variantFeedback,
     };
   }

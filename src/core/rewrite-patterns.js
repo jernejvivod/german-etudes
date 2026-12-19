@@ -210,8 +210,8 @@
     const yesNo = embedded.startsWith('ob ');
     const end = lead === 'Weißt du' ? '?' : '.';
     pair(yesNo ? 'yesNo' : 'wQuestions', word,
-      form('Direkte Frage', '', direct, '?'),
-      form('Indirekte Frage', lead + ', ', embedded, end),
+      { ...form('Direkte Frage', '', direct, '?'), direction: 'direct' },
+      { ...form('Indirekte Frage', lead + ', ', embedded, end), direction: 'indirect' },
       (yesNo ? 'Introduce a yes/no question with ob.' : 'Keep the question word or phrase.') +
         ' Put the finite verb last and rejoin any separable prefix.',
       (yesNo ? 'Drop ob and start with the finite verb.' : 'Put the finite verb after the question phrase.') +

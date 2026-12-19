@@ -89,6 +89,8 @@ test('marking tables learnt and Daily tables', { timeout: 120000, skip }, () => 
   assert.equal(log.table.done, dayOf(Date.now()));
   assert.deepEqual(Object.keys(log.table.seen).sort(), ['determiners', 'passive']);
   assert.equal(log.sentences, undefined);
+  assert.deepEqual(await evaluate("Etudes.mastery.list('table').map(r => r.topicId).filter((t, i, a) => a.indexOf(t) === i).sort()"),
+    ['determiners', 'passive']);
 
   // ⇧Esc twice from a new round: home, on the Daily tables card.
   await openTopic('daily-tables');
