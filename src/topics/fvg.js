@@ -157,6 +157,7 @@
       },
     ],
     sentences,
+    extraTables: () => [verbsTable(PAIRS)],
     sessions: [
       { label: 'Start', build: (settings, rnd = Math.random) => steps(settings, rnd) },
       { label: 'Verbs table only', build: (settings, rnd = Math.random) => [tableStep(pickRound(settings, rnd))] },
