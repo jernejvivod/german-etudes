@@ -48,3 +48,94 @@ test('recording survives a real restart, without counting retries or changing Pr
     assert.deepEqual(await learnt(), marks);
   });
 });
+
+test('Mastery opens the selected decision, restores focus and keeps practice separate from Daily and high scores',
+  { skip, timeout: 90000 }, () => withApp(async ({ click, key, text, evaluate, type, screen, waitFor, focused, finishDrill,
+    verdictOk, shot, send, learnt }) => {
+    await click('#speak-toggle');
+    await click('#btn-mastery');
+    assert.equal(await screen(), 'mastery');
+    assert.match(await text('#mastery-note'), /No attempts yet/);
+    await shot('mastery-empty');
+    await key('Escape');
+    assert.equal(await focused(), 'btn-mastery');
+    await evaluate(`(() => {
+      const { mastery: m, topics, questions, daily, store } = Etudes;
+      const t = topics.find(t => t.id === 'adjectives');
+      const cells = questions.fromTable(t.id, t.table(t.defaults).table);
+      daily.setMark('articles', 'sentences', { groups: ['reference'] });
+      store.write('etudes-settings-articles', { groups: ['reference'], length: 20, vocab: 'builtin' });
+      const day = d => Date.now() - (30 - d) * 86400000;
+      const zero = m.sentence('articles', ['jobs', 'zero'], 'Professions and descriptions', 'No article');
+      for (let i = 0; i < 10; i++) m.record(zero, i < 6, { at: day(i + 1) });
+      cells.forEach((q, index) => {
+        if (index >= 16) return;
+        const d = m.cell(q);
+        const n = index === 1 ? 3 : 20;
+        for (let i = 0; i < n; i++) m.record(d, i < [10, 3, 17, 18, 19][index % 5], {
+          at: day(i + 1), ms: index === 2 ? 4000 : 1250,
+        });
+      });
+    })()`);
+    const snapshotSettings = () => evaluate(`Etudes.store.read('etudes-settings-articles')`);
+    const settings = await snapshotSettings();
+    const before = await learnt();
+    await click('#btn-mastery');
+    await shot('mastery-overview');
+    assert.match(await text('#mastery-sentences-articles'), /60%/);
+    await click('#mastery-table-adjectives');
+    assert.equal(await evaluate("document.querySelectorAll('.mastery-matrix button').length"), 16);
+    const first = '.mastery-matrix button';
+    assert.match(await evaluate(`document.querySelector('${first}').getAttribute('aria-label')`), /Nom · M, 50%, Weak, 10 of 20 correct/);
+    assert.ok((await text('#mastery-detail-adjectives')).includes('Slow'));
+    await shot('mastery-table');
+    await send('Emulation.setDeviceMetricsOverride', { width: 720, height: 600, deviceScaleFactor: 1, mobile: false });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'));
+    await shot('mastery-dark');
+    await click(first);
+    await waitFor("!document.getElementById('blitz').hidden");
+    assert.equal(await text('#blitz-prompt'), 'Nom · maskulin');
+    await type('wrong');
+    await key('Enter');
+    await key('Enter');
+    await type('er');
+    await key('Enter');
+    assert.equal(await text('#blitz-prompt'), '0 / 1 correct on first try');
+    assert.equal(await evaluate("document.getElementById('blitz-scores').hidden"), true);
+    await key('Enter');
+    assert.equal(await screen(), 'mastery');
+    assert.match(await focused(), /10 of 21 correct/);
+    await click('#mastery-sentences-articles');
+    await click('.line-result');
+    await waitFor("!document.getElementById('drill').hidden");
+    await finishDrill(async check => {
+      assert.equal(await text('#source'), 'Artikelwahl');
+      assert.match(await text('#prompt'), /von Beruf/);
+      await type('0');
+      await check();
+      assert.ok(await verdictOk());
+    });
+    await key('Enter');
+    assert.equal(await screen(), 'mastery');
+    assert.match(await focused(), /16 of 20 correct/);
+    assert.deepEqual(await learnt(), before);
+    assert.deepEqual(await snapshotSettings(), settings);
+    assert.deepEqual(await evaluate("Etudes.store.keys('etudes-daily')"), []);
+    assert.deepEqual(await evaluate("Etudes.store.keys('etudes-blitz-')"), []);
+    await click('#mastery-weak');
+    await waitFor("!document.getElementById('drill').hidden");
+    await key('Escape');
+    await key('Escape');
+    assert.equal(await screen(), 'mastery');
+    assert.equal(await focused(), 'mastery-weak');
+    await evaluate("document.getElementById('mastery-kind').value = 'table'; document.getElementById('mastery-kind').dispatchEvent(new Event('change'))");
+    await click('#mastery-neglected');
+    await waitFor("!document.getElementById('blitz').hidden");
+    assert.equal(await text('#blitz-count'), '0 / 10');
+    await click('#blitz-quit');
+    assert.equal(await screen(), 'mastery');
+    assert.equal(await focused(), 'mastery-neglected');
+    await key('Escape');
+    assert.equal(await focused(), 'btn-mastery');
+  }));

@@ -291,6 +291,15 @@
   }
 
 
+  function stemChanges(changing) {
+    return {
+      title: 'Präsens', sub: 'the stem changes for du and er',
+      rows: changing.map(label),
+      cols: [{ head: 'du', cls: 't-praes' }, { head: 'er / sie / es', cls: 't-praes' }],
+      answers: [changing.map((v) => withParticle(v, v.pres[1])), changing.map((v) => withParticle(v, v.pres[2]))],
+    };
+  }
+
   // The forms of the round's verbs: principal parts, the Präsens du / er where the stem changes, ich / wir in the
   // Präteritum of strong verbs, and the whole Präsens and Präteritum of a fully irregular verb.
   function myVerbsTable(round) {
@@ -299,14 +308,7 @@
     // included) its du / er pair.
     const irregular = round.find(irregularPresent);
     const changing = round.filter((v) => changesStem(v) && v !== irregular);
-    if (changing.length) {
-      blocks.push({
-        title: 'Präsens', sub: 'the stem changes for du and er',
-        rows: changing.map(label),
-        cols: [{ head: 'du', cls: 't-praes' }, { head: 'er / sie / es', cls: 't-praes' }],
-        answers: [changing.map((v) => withParticle(v, v.pres[1])), changing.map((v) => withParticle(v, v.pres[2]))],
-      });
-    }
+    if (changing.length) blocks.push(stemChanges(changing));
     const strongOnes = round.filter(strong);
     if (strongOnes.length) {
       blocks.push({
@@ -959,6 +961,18 @@
       },
     ],
     sentences,
+    // Rebuild previously seen cells without advancing the irregular-verb rotation.
+    extraTables(rows) {
+      const wanted = new Set(rows.flatMap(r => JSON.parse(r.id).slice(1, 3)));
+      const pool = [...BUILTIN_IRREGULAR, ...irregularVerbs('anki')].filter(v => wanted.has(label(v)));
+      // A fully irregular verb can also have appeared in the short du/er
+      // block when another verb got the complete paradigm.
+      const tables = [partsTable({ tenses: TENSES }, []), { blocks: [stemChanges(pool.filter(changesStem))] }];
+      for (const v of pool) {
+        tables.push(myVerbsTable([v]), { blocks: [stammformen([v], PART_TENSES)] });
+      }
+      return tables;
+    },
     sessions: [
       { label: 'Start', build: (settings, rnd = Math.random) => steps(settings, rnd) },
       { label: 'My irregular verbs', build: (settings, rnd = Math.random) => myVerbsSteps(settings, rnd) },

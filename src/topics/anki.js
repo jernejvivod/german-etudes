@@ -333,6 +333,12 @@
       return stats(settings).usable ? null : `No due cards with usable sentences in the next ${settings.window} days — try a wider window.`;
     },
     sentences,
+    focused(settings, [slot], n, rnd) {
+      const matches = note => itemsOf(note).filter(i => cloze.gaps(i).some(g => g.slot === slot));
+      const pool = usable(dueNotes(settings.window)).filter(note => matches(note).length);
+      const items = vocab.sample(pool, n, rnd, { soon: settings.window }).map(note => pick(matches(note), rnd));
+      return { ...sentences(settings, 0, rnd), items };
+    },
     sessions: [{ label: 'Start', build: (settings, rnd = Math.random) => [sentences(settings, settings.length, rnd)] }],
 
     nounIndex, adjectiveStems, sentenceItem, useNotes, dueNotes, buildRound,

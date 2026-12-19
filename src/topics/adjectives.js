@@ -397,6 +397,18 @@
     return drillStep(settings, items, typedWhole(items));
   }
 
+  function focused(settings, [, variant, c, gender], n, rnd) {
+    const degrees = settings.degrees.filter(d => degreeFits(d, variant, gender, c));
+    if (!degrees.length || !VARIANTS.includes(variant) || !CASES.includes(c) || !GENDERS.includes(gender)) return;
+    const recent = [];
+    const items = Array.from({ length: n }, () => {
+      const item = buildItem(variant, gender, c, rnd, recent, settings.vocab, pick(degrees, rnd));
+      remember(recent, item.noun);
+      return item;
+    });
+    return drillStep(settings, items, typedWhole(items));
+  }
+
   function tableStep() {
     return { type: 'table', label: 'Endings table', table: endingsTable() };
   }
@@ -446,7 +458,12 @@
       },
       { key: 'hints', label: 'Hints', type: 'toggle', text: 'Show case & gender before answering' },
     ],
-    sentences,
+    sentences, focused,
+    extraTables() {
+      const degrees = Object.keys(lexicon.COMPARISON).map(adj => ({ adj, degree: 'comp' }));
+      const participles = PARTICIPLES.map(p => ({ adj: p.inf, degree: p.form }));
+      return [degreesTable(degrees), participlesTable(participles)];
+    },
     table: tableStep,
     sessions: [
       {
