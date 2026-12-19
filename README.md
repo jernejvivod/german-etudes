@@ -74,6 +74,16 @@ Table Breaker and regular Blitz rank first-try correct answers, then faster medi
 
 Scores stay in the local app profile. Older Blitz records have no timestamp and appear without a graph until you play again. Use `npm start` to keep scores. The temporary profile from `npm run start:clean` is deleted on exit.
 
+## Mastery
+
+Open **Mastery** on Home to see first-attempt accuracy for sentences and tables. Select a percentage to see the underlying decisions. Select a cell or a row to practise it. The counts show correct decisions out of attempts. Independent gaps such as an article and an adjective get their own results. A single construction such as an indirect question counts once.
+
+Each decision keeps its last 30 attempts in the local profile. The first nine are marked **Early**. After that, below 75% is **Weak**, 75% to below 90% is **Developing**, and 90% or more is **Strong**. **Mastered** requires at least 95% over 20 or more attempts on at least five study days spanning two weeks. All of these tests use the rolling window, so the status can change. Older high scores stay separate.
+
+**Practise weak spots** targets errors below 90% accuracy and slow table cells. A slow cell has a median time above 1.5 times the topic's median cell time. At least three cells with three timed attempts each are needed. Only Blitz and Table Breaker time individual prompts. **Review neglected** returns to decisions last practised at least a week ago. Select Sentences or Tables for either shortcut. Practice uses up to 10 prompts from your history, including material you have practised outside Daily review. A single table cell gets one prompt.
+
+First checks count even when you leave a round early. Corrections, repeated grid checks and repeats of the same cell within a timed round do not count again. Focused practice leaves topic settings, Progress marks, Daily completion and high scores alone. A deck exercise can become unavailable if its example is no longer in scope.
+
 ## Daily review
 
 What you have learnt is marked on **Progress**, linked under the two daily cards. It lists every topic with its parts (its checkbox options' choices, such as Passiv → Tenses → Präteritum), each with a *Sentences* box and, where the topic's fixed table holds that part, a *Table* box. Each topic's line has a switch per kind that ticks or clears all its parts at once; for a topic without parts (Funktionsverbgefüge, Anki-Sätze, the tables of Adjektivendungen and Nominalisierung) the switch is the mark itself. Changes save at once, and a count shows the parts and topics learnt. A topic needs a part ticked in each of its options (Passiv: a kind and a tense), and the parts have to make sense together; otherwise its line says what is missing and the daily exercises leave it out. Marks from before parts could be ticked show the parts they held.

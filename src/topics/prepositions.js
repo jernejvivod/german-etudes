@@ -474,9 +474,9 @@
     return { article, short: CONTRACTIONS[prep][article], gap: contractionGap(prep, article) };
   }
 
-  function buildItem(group, caseKey, settings = {}, rnd = Math.random, recent = { preps: [], nouns: [] }) {
-    if (group === 'da') return daItem(settings, rnd, recent);
-    const frames = FRAMES.filter((f) => f.group === group && (!caseKey || f.case === caseKey));
+  function buildItem(group, caseKey, settings = {}, rnd = Math.random, recent = { preps: [], nouns: [] }, match = () => true) {
+    if (group === 'da') return daItem(settings, rnd, recent, match);
+    const frames = FRAMES.filter((f) => f.group === group && (!caseKey || f.case === caseKey) && match(f));
     if (!frames.length) throw new Error(`no ${group} frames for ${caseKey}`);
     const fr = pickFresh(frames, recent.preps, (f) => f.prep, rnd);
     const ci = CASES.indexOf(fr.case);
@@ -523,8 +523,8 @@
   }
 
   // A statement with a da-word ("Ich warte darauf.") or the question to an answer ("Worauf wartest du?").
-  function daItem(settings, rnd, recent) {
-    const usable = DA_FRAMES.map((fr) => ({ fr, nouns: daCandidates(fr, settings.vocab) })).filter((x) => x.nouns.length);
+  function daItem(settings, rnd, recent, match) {
+    const usable = DA_FRAMES.filter(match).map((fr) => ({ fr, nouns: daCandidates(fr, settings.vocab) })).filter((x) => x.nouns.length);
     const { fr, nouns } = pickFresh(usable, recent.preps, (x) => x.fr.prep, rnd);
     const ci = CASES.indexOf(fr.case);
     const noun = vocab.pickNoun(nouns, rnd, { recent: recent.nouns });
@@ -622,15 +622,15 @@
     return vocab.withNouns(() => generateRound(settings, rnd));
   }
 
-  function generateRound(settings, rnd = Math.random) {
-    const all = combos(settings.groups);
+  function generateRound(settings, rnd = Math.random, match) {
+    const all = match ? [{ group: settings.groups[0] }] : combos(settings.groups);
     const recent = { preps: [], nouns: [] };
     const items = [];
     let queue = [];
     while (items.length < settings.length) {
       if (!queue.length) queue = shuffle(all, rnd);
       const { group, case: caseKey } = queue.shift();
-      const item = buildItem(group, caseKey, settings, rnd, recent);
+      const item = buildItem(group, caseKey, settings, rnd, recent, match);
       remember(recent.preps, item.prep, 3);
       remember(recent.nouns, item.noun, 5);
       items.push(item);
@@ -669,14 +669,14 @@
     return { type: 'table', label: 'Case table', table: caseTable(settings, rnd) };
   }
 
-  function drillStep(settings, rnd) {
+  function drillStep(settings, rnd, items = buildRound(settings, rnd)) {
     return {
       type: 'drill',
       label: 'Sentences',
       hint: 'Tab moves between gaps · leave a gap empty (or type -) for no ending · "in + d…": type the contraction (im, ins, zum …) or both words'
         + (settings.groups.includes('da') ? ' · da-words: type the whole word (darauf, auf ihn)' : ''),
       hideTags: !settings.hints,
-      items: buildRound(settings, rnd),
+      items,
     };
   }
 
@@ -710,6 +710,11 @@
       },
     ],
     sentences,
+    focused(settings, [group, target], n, rnd) {
+      const match = fr => (group === 'wechsel' ? fr.why : group === 'fixed' ? fr.verb : fr.prep) === target;
+      if (group === 'da' ? !DA_FRAMES.some(match) : !FRAMES.some(fr => fr.group === group && match(fr))) return;
+      return drillStep(settings, rnd, generateRound({ ...settings, length: n }, rnd, match));
+    },
     table: tableStep,
     sessions: [
       {

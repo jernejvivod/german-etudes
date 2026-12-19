@@ -30,6 +30,7 @@
   'use strict';
 
   const { blitz, scores, scoreView, cues, questions, cloze, nav, mistakes, topics, vocab, store, scope, daily, progress, decisions } = window.Etudes;
+  const { masteryView, practice } = window.Etudes;
   const $ = (id) => document.getElementById(id);
 
   // The daily exercises, shown above the topics.
@@ -84,6 +85,12 @@
     stopSpeaking(); // another screen (Esc, summary, table) ends the sentence being read
     disarm(); // a round left by a click no longer waits for a second Esc or asks in the bar
     screen = id;
+    if (screen === 'drill' || screen === 'blitz') {
+      const quit = $(screen === 'drill' ? 'btn-quit' : 'blitz-quit');
+      const destination = session?.mastery ? 'Back to Mastery' : 'Back to options';
+      quit.setAttribute('aria-label', destination);
+      quit.title = destination + ' (Esc twice)';
+    }
     for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   }
 
@@ -182,6 +189,10 @@
     preparing = null; // a load finishing later must not focus the hidden options screen
     renderDaily();
     show('home');
+    if (from === 'mastery' || session?.mastery) {
+      session = null;
+      return $('btn-mastery').focus();
+    }
     if (from === 'progress') return $('btn-progress').focus();
     const cards = [...document.querySelectorAll('#home .topic')];
     (cards.find((card) => card.dataset.topic === topic?.id) || cards[0])?.focus();
@@ -200,6 +211,45 @@
   function closeScores() {
     show(scoreOrigin.screen);
     scoreOrigin.button.focus();
+  }
+
+  // ---------- Mastery ----------
+
+  function openMastery(returning = false) {
+    session = null;
+    show('mastery');
+    masteryView.open(topics, startPractice, returning);
+  }
+
+  async function startPractice(rows) {
+    const request = {};
+    preparing = request;
+    const selected = topics.filter(t => rows.some(r => r.topicId === t.id));
+    const failed = new Set();
+    for (const load of new Set(selected.map(t => t.prepare).filter(Boolean))) {
+      try {
+        if (await load()) failed.add(load);
+      } catch {
+        failed.add(load);
+      }
+      if (preparing !== request) return;
+    }
+    preparing = null;
+    const ready = selected.filter(t => !failed.has(t.prepare)).map(t => ({
+      topic: t, settings: practice.allParts(t, daily.topicSettings(t)),
+    }));
+    const items = vocab.withNouns(() => practice.build(ready, rows));
+    if (!items.length) {
+      $('mastery-note').textContent = 'No matching exercise is available right now. Deck examples depend on the current review window.';
+      return;
+    }
+    session = { mastery: true };
+    if (rows[0].kind === 'sentences') startDrill({ items });
+    else {
+      game = blitz.start(items, Math.random, undefined, { onAnswer: decisions.tableRecorder() });
+      $('blitz-title').textContent = 'Mastery · Tables';
+      showBlitz();
+    }
   }
 
   // ---------- Progress ----------
@@ -560,6 +610,7 @@
   }
 
   function nextStep() {
+    if (session.mastery) return openMastery(true);
     session.index++;
     const step = session.steps[session.index];
     if (!step) startSession(session.mode);
@@ -569,6 +620,7 @@
   }
 
   function nextStepLabel() {
+    if (session.mastery) return 'Back to Mastery ↵';
     const next = session.steps[session.index + 1];
     return next ? `Continue: ${next.label} →` : 'New round';
   }
@@ -622,6 +674,7 @@
   }
 
   function continueGame() {
+    if (session.mastery) return openMastery(true);
     if (!topic.table && session.index + 1 === session.steps.length) goHome();
     else nextStep();
   }
@@ -646,14 +699,19 @@
     game = round;
     const timed = round.state().timed;
     $('blitz-title').textContent = (timed ? '⚡ 60 s · ' : '⚡ Blitz · ') + source.title + ' · ' + cues.modes[mode];
-    $('blitz-count').classList.remove('urgent');
-    $('blitz-progress').setAttribute('aria-label', timed ? 'Time remaining' : 'Round progress');
-    $('blitz-again').textContent = gameActionLabel();
     $('blitz-hint').textContent = table.endings ? 'Type the ending. Use 0 for no ending.' :
       source.id === 'prepositions' ? (mode === 'abstract' ? table.lead : 'Type the full article in standard written German. Follow the word in brackets.') :
       source.id === 'passive' ? 'Type only the missing auxiliary.' :
       source.id === 'nouns' ? 'Type the definite article and noun.' :
       source.id === 'nominal' ? 'Type the missing preposition or name the case when asked.' : 'Type the missing form and press Enter.';
+    showBlitz();
+  }
+
+  function showBlitz() {
+    $('blitz-count').classList.remove('urgent');
+    $('blitz-progress').setAttribute('aria-label', game.state().timed ? 'Time remaining' : 'Round progress');
+    $('blitz-scores').hidden = $('blitz-options').hidden = !!session.mastery;
+    $('blitz-again').textContent = session.mastery ? 'Back to Mastery ↵' : gameActionLabel();
     show('blitz');
     blitzTimer = setInterval(tickBlitz, 200);
     renderBlitz();
@@ -684,7 +742,7 @@
       const results = score.timed ? [attempted + ' attempts', (attempted - correct) + ' missed'] : [];
       if (median !== null) results.push('Median ' + seconds(median));
       feedback.textContent = results.join(' · ');
-      const { record, best } = scores.save(game);
+      const { record, best } = session.mastery ? {} : scores.save(game);
       const previous = score.timed ? best?.correct + ' in 60 s' : best?.correct + ' / ' + total;
       $('blitz-best').textContent = record ? 'New personal best!' :
         best ? 'Personal best · ' + previous + ' · ' + seconds(best.median) : '';
@@ -693,6 +751,7 @@
     }
 
     $('blitz-group').textContent = item.group;
+    if (session.mastery) $('blitz-hint').textContent = item.hint;
     $('blitz-prompt').textContent = item.prompt;
     input.readOnly = !!correction;
     if (!correction) input.value = '';
@@ -1144,6 +1203,7 @@
 
   function leave(target) {
     if (target === 'home') goHome();
+    else if (session?.mastery) openMastery(true);
     else openTopic(topic);
   }
 
@@ -1262,6 +1322,7 @@
   $('breaker-scores').addEventListener('click', () => openScores($('breaker-scores'), board.recordKey));
   $('scores-back').addEventListener('click', closeScores);
   $('btn-progress').addEventListener('click', () => openProgress());
+  $('btn-mastery').addEventListener('click', () => openMastery());
   $('btn-check').addEventListener('click', checkItem);
   $('btn-next').addEventListener('click', nextItem);
   $('btn-summary-next').addEventListener('click', nextStep);
