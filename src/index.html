@@ -15,10 +15,33 @@
     <div id="daily" class="topics"></div>
     <div class="home-links">
       <button id="btn-progress" class="ghost more">Progress →</button>
+      <button id="btn-mastery" class="ghost more">Mastery →</button>
       <button id="btn-scores" class="ghost more">High scores →</button>
     </div>
     <div id="topics" class="topics"></div>
     <label class="setting" id="speak-setting" hidden><input type="checkbox" id="speak-toggle"> Read the solved sentence aloud after checking · <kbd>L</kbd> replays it</label>
+  </section>
+
+  <section id="mastery" class="screen" hidden>
+    <button class="ghost back to-topics" id="mastery-back" title="All topics (Esc)">← Topics</button>
+    <h1>Mastery</h1>
+    <p class="lead">First attempts only, up to 30 per decision. Choose a result to see the individual decisions, then select one to practise it.</p>
+    <details id="mastery-help">
+      <summary>How mastery works</summary>
+      <p>Each decision starts with insufficient data. From 10 attempts, below 75% is weak, 75–89% is developing and 90% or more is strong. Mastered requires at least 95% over 20 or more attempts on five or more days spanning two weeks. All criteria use the latest 30 attempts. A study day starts at 4 a.m.</p>
+      <p>The numbers show correct decisions out of attempts. Independent gaps count separately. Table times measure individual prompts in Blitz and Table Breaker. Retries never count.</p>
+      <p>Weak spots include accuracy below 90%, even early misses, and slower table cells. Neglected means a week or more since practice. These optional rounds use your practice history, leave Progress alone and give no Daily credit.</p>
+    </details>
+    <div id="mastery-actions">
+      <select id="mastery-kind" aria-label="Practise weak or neglected decisions in">
+        <option value="sentences">Sentences</option>
+        <option value="table">Tables</option>
+      </select>
+      <button id="mastery-weak" class="primary">Practise weak spots</button>
+      <button id="mastery-neglected">Review neglected</button>
+    </div>
+    <p id="mastery-note" role="status" class="muted"></p>
+    <div id="mastery-list"></div>
   </section>
 
   <section id="scores" class="screen" hidden>
@@ -175,6 +198,7 @@
 <script src="core/progress.js"></script>
 <script src="core/declension.js"></script>
 <script src="core/decisions.js"></script>
+<script src="core/practice.js"></script>
 <script src="core/cues.js"></script>
 <script src="core/lexicon.js"></script>
 <script src="core/verbs.js"></script>
@@ -202,6 +226,7 @@
 <script src="topics/anki.js"></script>
 <script src="core/scores.js"></script>
 <script src="core/score-view.js"></script>
+<script src="core/mastery-view.js"></script>
 <script src="core/app.js"></script>
 </body>
 </html>

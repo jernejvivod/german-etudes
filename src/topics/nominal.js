@@ -180,15 +180,15 @@
 
   // The round: the directions in turn; with the Anki option, entries with a learnt word come up more often — those
   // whose card is due soon and hard most of all.
-  function buildRound(settings, rnd = Math.random) {
+  function buildRound(settings, rnd = Math.random, pool = ENTRIES) {
     const source = settings.vocab || 'builtin';
-    const mine = source === 'anki' ? ENTRIES.filter(noteOf) : [];
+    const mine = source === 'anki' ? pool.filter(noteOf) : [];
     const recent = [];
     const items = [];
     let queue = [];
     while (items.length < settings.length) {
       if (!queue.length) queue = shuffle(settings.directions, rnd);
-      const entry = vocab.pickPreferring(ENTRIES, mine, rnd, { recent, key: (e) => e.key, noteOf });
+      const entry = vocab.pickPreferring(pool, mine, rnd, { recent, key: (e) => e.key, noteOf });
       const it = buildItem(queue.shift(), entry, rnd, { hints: settings.hints, source });
       remember(recent, it.key, 8);
       items.push(it);
@@ -269,6 +269,11 @@
       },
     ],
     sentences,
+    extraTables: () => [tables(ENTRIES.map(entry => ({ entry })))],
+    focused(settings, [, conj], n, rnd) {
+      const pool = ENTRIES.filter(e => e.conj === conj);
+      if (pool.length) return drillStep(buildRound({ ...settings, length: n }, rnd, pool));
+    },
     table: () => tableStep(),
     sessions: [
       { label: 'Start', build: (settings, rnd = Math.random) => steps(settings, rnd) },

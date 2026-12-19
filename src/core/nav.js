@@ -11,7 +11,7 @@
   'use strict';
 
   const GUARDED = ['drill', 'table', 'blitz'];
-  const TOP = ['options', 'progress']; // one level below the topic list
+  const TOP = ['options', 'progress', 'mastery']; // one level below the topic list
   const KEYS = ['esc', 'shift-esc'];
 
   // screen: the screen shown; via: 'esc' | 'shift-esc' | 'quit' (✕) | 'topics' (← Topics); armed: what a first press or

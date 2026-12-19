@@ -219,7 +219,7 @@
     };
   }
 
-  function sentences(settings, n, rnd = Math.random, standalone = false) {
+  function sentences(settings, n, rnd = Math.random, standalone = false, target = null) {
     const { constructions, vocab: source } = settings;
     if (!constructions.length) throw new Error('Choose at least one construction.');
     const items = [];
@@ -246,9 +246,10 @@
       usedThings.push(noun);
       return thing(noun);
     }
-    const nextDirect = drawFrom(direct, source, rnd);
-    const nextTwo = drawFrom([...complements.objects, complements.question], source, rnd);
-    const nextFixed = drawFrom(complements.fixedPatterns, source, rnd);
+    const matches = p => !target || p.key === target;
+    const nextDirect = drawFrom(direct.filter(matches), source, rnd);
+    const nextTwo = drawFrom([...complements.objects, complements.question].filter(matches), source, rnd);
+    const nextFixed = drawFrom(complements.fixedPatterns.filter(matches), source, rnd);
     const parts = [];
     while (parts.length < n - items.length) parts.push(...shuffle(constructions, rnd));
     let replace = pick(['person', 'thing'], rnd);
@@ -303,6 +304,11 @@
         choices: [10, 20, 30].map(value => ({ value, label: value + ' sentences' })) },
     ],
     sentences,
+    focused(settings, [construction, key], n, rnd) {
+      const pool = construction === 'direct' ? patterns : construction === 'fixed' ? complements.fixedPatterns
+        : construction === 'nouns' ? [...complements.objects, complements.question] : complements.objects;
+      if (pool.some(p => p.key === key)) return sentences(settings, n, rnd, false, key);
+    },
     sessions: [{ label: 'Start', build: (settings, rnd) => [sentences(settings, settings.length, rnd, true)] }],
     buildItem, twoObjects, fixedItem, thing,
   };

@@ -453,7 +453,7 @@ button.check-title { font-size: 18px; margin-right: auto; color: var(--text); }
 #topic-scores { margin: 10px auto 0; }
 #topic-scores[hidden] { display: none; }
 .score-filters { gap: 10px; margin-top: 16px; }
-#scores select {
+#scores select, #mastery-kind {
   font: inherit; background: var(--surface); color: var(--text);
   border: 1px solid var(--border); border-radius: 9px; padding: 7px 12px;
 }
@@ -483,3 +483,60 @@ button.check-title { font-size: 18px; margin-right: auto; color: var(--text); }
 .score-log table { width: 100%; text-align: right; border-collapse: collapse; }
 .score-log :is(th, td) { padding: 7px 5px; border-bottom: 1px solid var(--border); }
 .score-log :is(th, td):first-child { text-align: left; }
+
+/* Mastery */
+#mastery { font-variant-numeric: tabular-nums; }
+#mastery .lead { max-width: 46em; margin-bottom: 8px; }
+#mastery-help { font-size: 14px; max-width: 50em; }
+#mastery-help summary { color: var(--accent); cursor: pointer; font-weight: 600; width: fit-content; }
+#mastery-actions:not([hidden]) { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 20px; }
+#mastery-actions button { padding: 8px 14px; }
+#mastery-note { font-size: 14px; margin: 10px 0 20px; }
+.mastery-line {
+  display: grid; grid-template-columns: minmax(220px, 1.4fr) 1fr 1fr;
+  gap: 12px; align-items: center; text-align: center;
+  border-bottom: 1px solid var(--border); padding: 7px 0;
+}
+.mastery-line > :first-child { text-align: left; }
+.mastery-head { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.topic-result { display: flex; align-items: baseline; justify-content: center; gap: 12px; padding: 6px; }
+.topic-result b { color: var(--accent); }
+.topic-result span { font-size: 14px; font-weight: 400; }
+.topic-result::after { content: '›'; color: var(--accent); }
+.topic-result[aria-expanded=true] { border-color: var(--accent); }
+.topic-result[aria-expanded=true]::after { transform: rotate(90deg); }
+.mastery-detail:not(:empty) { margin: 18px 0 24px; }
+.mastery-detail h2 { font-size: 20px; }
+.mastery-group { margin: 10px 0 14px; padding: 12px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); }
+.mastery-group h3 { font-size: 16px; margin: 0 0 8px; }
+.mastery-matrix { border-spacing: 5px; width: 100%; table-layout: fixed; font-size: 14px; }
+.mastery-matrix th { font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+.mastery-matrix th[scope=col], .mastery-matrix td { text-align: center; }
+.mastery-matrix td { padding: 0; color: var(--muted); }
+.mastery-matrix th:first-child, .mastery-matrix td:first-child { width: 16%; }
+.mastery-result {
+  width: 100%; font-size: 14px; font-weight: 500; padding: 8px;
+  --tone: var(--muted);
+  background: color-mix(in srgb, var(--tone) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--tone) 30%, var(--surface));
+}
+.mastery-result[data-status=weak] { --tone: var(--bad); }
+.mastery-result[data-status=developing] { --tone: var(--g-pl); }
+.mastery-result[data-status=strong] { --tone: var(--ok); }
+.mastery-result[data-status=mastered] { --tone: var(--ok); background: color-mix(in srgb, var(--ok) 23%, var(--surface)); }
+.mastery-result:hover:not(:disabled) { border-color: var(--tone); }
+.mastery-mark { display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.mastery-mark b { font-size: 16px; }
+.mastery-mark span, .mastery-result .recall, .mastery-result .evidence { font-size: 12px; }
+.mastery-mark span { font-weight: 600; }
+.mastery-result .recall { display: block; }
+.line-result { display: grid; grid-template-columns: minmax(0, 1fr) 155px 145px 95px; align-items: center; text-align: left; gap: 6px; }
+.line-result + .line-result { margin-top: 6px; }
+.line-result .mastery-mark { justify-content: start; }
+.line-result .decision-name { overflow-wrap: anywhere; font-weight: 600; }
+@media (max-width: 790px) {
+  .mastery-matrix { border-spacing: 3px; }
+  .matrix-result { padding: 6px 3px; }
+  .matrix-result .mastery-mark { flex-direction: column; align-items: center; gap: 0; }
+  .line-result { grid-template-columns: minmax(0, 1fr) 140px 125px 85px; }
+}
