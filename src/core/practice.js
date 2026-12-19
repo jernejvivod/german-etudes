@@ -121,11 +121,13 @@
   }
 
   // Prefer repeated errors to one isolated miss. Rotate equally ranked choices.
-  function select(rows, mode, rnd = Math.random) {
+  function rank(rows, mode, rnd = Math.random) {
     const score = r => (r.correct + 2) / (r.count + 2);
     return cloze.shuffle(rows, rnd).sort((a, b) => mode === 'neglected'
-      ? a.last - b.last : score(a) - score(b) || a.last - b.last).slice(0, SIZE);
+      ? a.last - b.last : score(a) - score(b) || a.last - b.last);
   }
+
+  const select = (rows, mode, rnd) => rank(rows, mode, rnd).slice(0, SIZE);
 
   // If a deck or an exercise has changed, return only material still available.
   function build(ready, rows, rnd = Math.random) {
@@ -154,5 +156,5 @@
     return items;
   }
 
-  return { SIZE, allParts, narrow, asMixed, signature, sentences, tableCells, priorities, select, build };
+  return { SIZE, allParts, narrow, asMixed, signature, sentences, tableCells, priorities, rank, select, build };
 });

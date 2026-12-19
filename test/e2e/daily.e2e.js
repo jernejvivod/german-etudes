@@ -25,6 +25,8 @@ test('marking topics learnt and the Daily review', { timeout: 120000, skip }, ()
   assert.equal(await card(), 'No topic marked learnt yet');
   await openTopic('daily');
   assert.equal(await text('#options-title'), 'Daily review');
+  assert.deepEqual(await checkedChoices('mode'), ['Adaptive']);
+  assert.deepEqual(await checkedChoices('length'), ['Normal']);
   assert.equal(await startDisabled(), true);
   assert.equal(await error(), 'No topic is marked learnt yet. Open Progress and tick the parts you know for Sentences.');
   assert.equal(await evaluate(`document.getElementById('options-marks').hidden`), true, 'no marks on the review itself');

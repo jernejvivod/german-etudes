@@ -71,6 +71,11 @@ test('deck sentences: the verb form is gapped where it stands; infinitives, impe
   assert.ok(items.every((i) => i.prompt.text === 'English' && i.tags.some((t) => t.text === 'Anki')));
   // Only the chosen tenses.
   assert.deepEqual(T.deckItems(['praes']).map((i) => i.verb), ['aufstehen', 'denken']);
+  const perf = { ...T.defaults, vocab: 'anki', tenses: ['perf'] };
+  assert.ok(T.sentences(perf, 10, mulberry32(4)).items.some(i => i.tense === 'plusq'));
+  const daily = T.reviewSentences(perf, 50, mulberry32(4));
+  assert.ok(daily.items.every(i => i.tense === 'perf'));
+  assert.ok(daily.items.some(i => i.source === 'anki'));
 
   const round = T.buildRound({ tenses: ALL, vocab: 'anki', length: 10 }, mulberry32(3));
   assert.equal(round.length, 10);

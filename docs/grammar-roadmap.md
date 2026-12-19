@@ -84,7 +84,7 @@ Contrast *mit den Kindern*, *mit den Frauen* and *mit den Autos*. Accept standar
 | Wenn ich mehr Zeit hätte, würde ich kommen. | Omit *wenn* | Hätte ich mehr Zeit, würde ich kommen. |
 | Der Mann, der dort steht, winkt. | Partizip I | Der dort stehende Mann winkt. |
 
-The [Passive challenge](https://github.com/jernejvivod/german-etudes/issues/33) uses the same prompts and accepted answers, then asks for a tense change. Daily review draws only marked transformations and avoids the Passiv verbs and Nominalisierung examples already selected for the review.
+The [Passive challenge](https://github.com/jernejvivod/german-etudes/issues/33) uses the same prompts and accepted answers, then asks for a tense change. Daily review draws only marked transformations and avoids the Passiv verbs and Nominalisierung examples already selected for the review whenever alternatives are available.
 
 ## Next — everyday sentence construction
 
@@ -110,8 +110,8 @@ The [Passive challenge](https://github.com/jernejvivod/german-etudes/issues/33) 
 | Etudes | Numbers, dates and ordinals | Say and write *der einundzwanzigste Dezember* and *am einundzwanzigsten Dezember*. |
 | Etudes | Modal particles | Use short dialogues with a stated intention. Compare *Komm her!*, *Komm mal her!* and *Komm doch mal her!* Allow plausible alternatives or use unscored practice. |
 
-## Keep daily practice short
+## Daily practice and mastery
 
-Preserve the 10, 20 and 30 sentence presets. The current review gives eligible topics equal shares. As coverage grows, consider weighting by everyday usefulness, first-attempt errors and time since last practice. Retain occasional coverage of every enabled topic and respect Progress selections.
+[Daily review](https://github.com/jernejvivod/german-etudes/issues/63) offers 10, 30 and 50 sentences. Adaptive uses [first-attempt history](https://github.com/jernejvivod/german-etudes/issues/27) to revisit weak and neglected decisions while reserving space for unfamiliar and mastered material. Balanced keeps equal topic shares. Both use the parts selected in Progress and rotate topics when there are more topics than places.
 
 For each new exercise, test a fresh sentence without hints, accept legitimate variants and explain the governing rule after a miss. Track first answers separately from retries. Check whether learners improve on unfamiliar prompts before expanding the exercise bank.

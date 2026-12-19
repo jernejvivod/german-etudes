@@ -199,11 +199,12 @@
   // Use one frame per noun before cycling back. Keep unused frames for subsequent
   // passes, so even a 30-sentence round in a single group has no duplicate prompt.
   function drawGroup(kind, source, rnd) {
-    const pool = groups[kind].entries.map(entry => {
+    const refill = () => groups[kind].entries.map(entry => {
       const queue = Object.entries(entry.frames).flatMap(([c, frames]) =>
         [frames].flat().map(frame => ({ c, frame })));
       return { ...entry, note: source === 'anki' ? noteOf(entry) : undefined, queue: shuffle(queue, rnd) };
     });
+    let pool = refill();
     // Mix the cases from the first round, with extra practice for dative plural.
     const cases = Object.keys(pool[0].frames);
     if (kind === 'plural') cases.push('dat', 'dat');
@@ -211,7 +212,14 @@
     let remaining = [];
     let last;
     return () => {
-      if (!remaining.length) remaining = pool.filter(entry => entry.queue.length);
+      if (!remaining.length) {
+        remaining = pool.filter(entry => entry.queue.length);
+        // A long Daily review can exhaust every frame of a single group.
+        if (!remaining.length) {
+          pool = refill();
+          remaining = pool.slice();
+        }
+      }
       if (!order.length) order = shuffle(cases, rnd);
       const target = order.pop();
       const entry = vocab.pickNoun(remaining, rnd, { recent: [last] });

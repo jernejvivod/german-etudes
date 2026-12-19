@@ -10,23 +10,24 @@
 //   etudes-daily:  { sentences: { done: day, seen: { [topicId]: ms }, extra: { [topicId]: ms } }, table: { … } }
 //     — the same kinds (KINDS) in both
 //     done: the day the exercise was last finished; seen: when the Daily review last asked a topic's sentence, or Daily
-//     tables last checked its table; extra: when a topic last got one sentence more than its share (so the remainder
-//     rotates)
+//     tables last checked its table; extra: when a topic last got more than its equal share (so the remainder rotates).
 // A day starts at 4:00, so a late evening still counts as the day before. Unreadable data counts as none.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./store.js'), require('./scope.js'), require('./study-day.js'));
+    module.exports = factory(require('./store.js'), require('./scope.js'), require('./study-day.js'),
+      require('./mastery.js'), require('./adaptive.js'));
   } else {
-    root.Etudes.daily = factory(root.Etudes.store, root.Etudes.scope, root.Etudes.studyDay);
+    const e = root.Etudes;
+    e.daily = factory(e.store, e.scope, e.studyDay, e.mastery, e.adaptive);
   }
-})(globalThis, function (store, scope, studyDay) {
+})(globalThis, function (store, scope, studyDay, mastery, adaptive) {
   'use strict';
 
   const { ROLLOVER_HOURS, dayOf } = studyDay;
   const LEARNT_KEY = 'etudes-learnt';
   const DAILY_KEY = 'etudes-daily';
   const KINDS = ['sentences', 'table'];
-  const LENGTHS = [{ value: 10, label: 'Short' }, { value: 20, label: 'Normal' }, { value: 30, label: 'Long' }];
+  const LENGTHS = [{ value: 10, label: 'Short' }, { value: 30, label: 'Normal' }, { value: 50, label: 'Long' }];
 
   const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -90,7 +91,16 @@
   const settingsKey = (t) => `etudes-settings-${t.id}`;
 
   // The topic's settings as saved on its options screen, fitted to the options offered now.
-  const topicSettings = (t) => scope.fitSettings(t, store.read(settingsKey(t), {}));
+  function topicSettings(t) {
+    const saved = store.read(settingsKey(t), {});
+    // Older Daily settings stored only the number. Preserve the chosen preset
+    // (Normal was 20, Long was 30). New saves always include the mix.
+    if (t.id === 'daily' && isObject(saved) && !('mode' in saved)) {
+      if (saved.length === 30) saved.length = 50;
+      else if (saved.length === 20) saved.length = 30;
+    }
+    return scope.fitSettings(t, saved);
+  }
 
   // The settings a daily exercise uses for a topic: its saved ones (single choices and switches: hints, "with
   // adjectives" …), with exactly the parts ticked for the kind; tick-box options the kind does not hold take their
@@ -146,7 +156,7 @@
     });
   }
 
-  // The exercise reached its summary; extraIds got one more than their share.
+  // The exercise reached its summary. The topics in extraIds got more than their share.
   function noteDone(kind, extraIds, now = Date.now()) {
     updateLog(kind, (entry) => {
       entry.done = dayOf(now);
@@ -188,6 +198,18 @@
   function interleave(groups, rnd = Math.random) {
     const left = groups.map((g) => [...g]);
     const out = [];
+    // When repeats are unavoidable, spread them across the round instead
+    // of ending with a long uninterrupted run of the dominant topic.
+    const n = left.reduce((sum, g) => sum + g.length, 0);
+    const largest = left.find(g => g.length > Math.ceil(n / 2));
+    if (largest) {
+      const others = interleave(left.filter(g => g !== largest), rnd);
+      others.forEach((item, i) => {
+        const take = Math.round(largest.length / (others.length - i + 1));
+        out.push(...largest.splice(0, take), item);
+      });
+      return [...out, ...largest];
+    }
     let last = -1;
     for (;;) {
       let best = [];
@@ -256,22 +278,24 @@
     }
 
     function build(settings, rnd = Math.random) {
-      const byId = new Map(ready.map((r) => [r.topic.id, r]));
+      const byId = new Map(ready.map(r => [r.topic.id, r.settings]));
       const order = byLeastRecent('sentences', ready.map((r) => r.topic));
       const counts = shares(order.map((t) => t.id), settings.length);
-      const extraIds = order.filter((t, i) => counts[i] > counts[counts.length - 1]).map((t) => t.id);
-      // Draw mixed transformation topics last, so they can avoid source material
-      // already in this review. Keep the original shares and interleaving order.
-      const groups = order.map(() => []);
-      function draw(t, i) {
-        if (!counts[i]) return;
-        const own = { ...byId.get(t.id).settings, length: counts[i] };
+      const entries = order.map((t, i) => {
+        const own = { ...byId.get(t.id) };
         for (const opt of t.options) if ('daily' in opt) own[opt.key] = opt.daily; // My Anki words, whatever was saved
-        const step = t.reviewSentences ? t.reviewSentences(own, counts[i], rnd, groups.flat()) : t.sentences(own, counts[i], rnd);
-        groups[i] = step.items.map((item) => ({ ...item, topic: t.id, topicTitle: t.title, hint: step.hint ?? '', hideTags: !!step.hideTags }));
-      }
-      order.forEach((t, i) => { if (!t.reviewSentences) draw(t, i); });
-      order.forEach((t, i) => { if (t.reviewSentences) draw(t, i); });
+        return { topic: t, settings: own, count: counts[i] };
+      });
+      const history = settings.mode === 'balanced' ? [] : mastery.list('sentences');
+      const plans = adaptive.plan(entries, settings.length, history, clock(), rnd);
+      const evidence = new Map(history.map(r => [r.id, r]));
+      // Draw transformations last so they can avoid the actual source material
+      // selected for this review, including the targeted exercises.
+      const groups = plans.map(p => p.topic.reviewSentences ? [] : adaptive.draw(p, evidence, [], rnd));
+      plans.forEach((p, i) => {
+        if (p.topic.reviewSentences) groups[i] = adaptive.draw(p, evidence, groups.flat(), rnd);
+      });
+      const extraIds = plans.filter((p, i) => groups[i].length > counts.at(-1)).map(p => p.topic.id);
       return [{
         type: 'drill',
         label: 'Daily review',
@@ -286,13 +310,28 @@
       kind: 'sentences',
       unit: 'topic',
       title: 'Daily review',
-      intro: (settings) => ['Every learnt topic comes up today, in equal shares, mixed.', shortWarning(ready.length, settings.length), ...leftOut]
-        .filter(Boolean).join(' '),
-      defaults: { length: 20 },
-      options: [{
-        key: 'length', label: 'Length', type: 'radio', inline: true,
-        choices: LENGTHS.map(({ value, label }) => ({ value, label, detail: `about ${value} sentences` })),
-      }],
+      intro({ mode, length }) {
+        const focus = mode !== 'balanced';
+        const intro = focus
+          ? 'Adaptive starts with an even mix, then revisits weak and neglected decisions more often. It uses only the parts ticked for Sentences in Progress.'
+          : 'Give each topic an equal share. Practise only the parts ticked for Sentences in Progress.';
+        const warning = length < ready.length
+          ? 'The least recently reviewed topics go first. The others rotate in next time.'
+          : !focus && shortWarning(ready.length, length);
+        return [intro, warning, ...leftOut].filter(Boolean).join(' ');
+      },
+      defaults: { length: 30, mode: 'adaptive' },
+      options: [
+        {
+          key: 'mode', label: 'Mix', type: 'radio', inline: true,
+          choices: [{ value: 'adaptive', label: 'Adaptive', detail: 'use first attempts' },
+            { value: 'balanced', label: 'Balanced', detail: 'equal topic shares' }],
+        },
+        {
+          key: 'length', label: 'Length', type: 'radio', inline: true,
+          choices: LENGTHS.map(({ value, label }) => ({ value, label, detail: `about ${value} sentences` })),
+        },
+      ],
       prepare,
       listing: () => ready.map(({ topic, settings, since }) => ({ title: topic.title, text: `${scope.scopeText(topic, settings)} · learnt ${dateText(since)}` })),
       validate: () => (ready.length ? null : leftOut.length ? 'None of the learnt topics can be used — see above.' : NONE_LEARNT),
