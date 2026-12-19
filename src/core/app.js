@@ -769,7 +769,7 @@
       }
       const gap = el('span', token.slot === 'rewrite' ? 'gap rewrite' : 'gap');
       const input = textInput(token.label || token.slot);
-      if (token.slot === 'rewrite') input.setAttribute('aria-describedby', 'prompt');
+      if (token.slot === 'rewrite' || token.explicitZero) input.setAttribute('aria-describedby', 'prompt');
       if (!token.prefix) input.classList.add('word');
       if (token.placeholder) input.placeholder = token.placeholder;
       gap.append(token.prefix, input);
