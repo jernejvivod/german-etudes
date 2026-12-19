@@ -139,3 +139,49 @@ test('Mastery opens the selected decision, restores focus and keeps practice sep
     await key('Escape');
     assert.equal(await focused(), 'btn-mastery');
   }));
+
+test('a populated profile exposes every tracked decision at the minimum window width',
+  { skip, timeout: 90000 }, () => withApp(async ({ evaluate, click, send, shot }) => {
+    await send('Emulation.setDeviceMetricsOverride', { width: 720, height: 600, deviceScaleFactor: 1, mobile: false });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+    const history = await evaluate(`(() => {
+      const { topics, mastery, practice, decisions, questions } = Etudes;
+      const result = {};
+      topics.find(t => t.id === 'anki').useNotes([{
+        id: 1, word: 'Haus', article: 'das', pos: 'n', headings: [], dueIn: 0, ease: 2500, lapses: 0,
+        examples: [{ de: 'Das schöne Haus ist groß.', en: 'House' }],
+      }]);
+      for (const t of topics) {
+        const settings = practice.allParts(t, { ...t.defaults, vocab: 'builtin' });
+        const steps = t.sessions.flatMap(session => session.build(settings, Math.random));
+        steps.push(t.sentences(settings, 50));
+        for (const step of steps) {
+          if (step.type === 'table') {
+            for (const q of questions.fromTable(t.id, step.table)) mastery.record(mastery.cell(q), true, { ms: 1650 });
+          } else {
+            for (const i of step.items) for (const d of decisions.targets(t, i)) mastery.record(d, false);
+          }
+        }
+      }
+      for (const kind of ['sentences', 'table']) {
+        const rows = mastery.list(kind);
+        for (const t of topics) {
+          const ids = rows.filter(r => r.topicId === t.id).map(r => r.id);
+          if (ids.length) result['#mastery-' + kind + '-' + t.id] = ids.sort();
+        }
+      }
+      return result;
+    })()`);
+    await click('#btn-mastery');
+    await shot('mastery-all');
+    assert.equal(Object.keys(history).filter(id => id.startsWith('#mastery-sentences')).length, 15);
+    for (const [selector, expected] of Object.entries(history)) {
+      await click(selector);
+      const actual = await evaluate(`[...document.querySelectorAll('.mastery-result')].map(b => b.dataset.decision).sort()`);
+      assert.deepEqual(actual, expected, selector);
+      assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), selector);
+      const clipped = await evaluate(`[...document.querySelectorAll('.mastery-result, .topic-result')]
+        .filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.getAttribute('aria-label')).slice(0, 3)`);
+      assert.deepEqual(clipped, [], selector);
+    }
+  }));

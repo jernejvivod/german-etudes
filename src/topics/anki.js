@@ -328,6 +328,7 @@
       { key: 'hints', label: 'Hints', type: 'toggle', text: 'Show case & gender before answering' },
     ],
     prepare,
+    available: settings => stats(settings).usable,
     validate(settings) {
       if (!deck) return null;
       return stats(settings).usable ? null : `No due cards with usable sentences in the next ${settings.window} days — try a wider window.`;

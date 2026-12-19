@@ -140,7 +140,10 @@
     const used = new Set();
     const recent = [];
     return kind => {
-      const pool = pools[kind].filter(p => !exclude.has(p.key));
+      const unused = pools[kind].filter(p => !exclude.has(p.key));
+      // One long review can use every source verb or noun in the other
+      // topic. Only then allow a different rewrite of the same situation.
+      const pool = unused.length ? unused : pools[kind];
       const available = pool.filter(p => !seen.has(p.source));
       const fresh = available.filter(p => !used.has(p.key));
       const choices = fresh.length ? fresh : cloze.freshOf(available.length ? available : pool, recent, p => p.key);

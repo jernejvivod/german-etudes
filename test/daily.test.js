@@ -41,9 +41,9 @@ test('shortWarning: when a topic gets fewer than 2, the length that gives each 2
   assert.equal(D.shortWarning(5, 10), null);
   assert.equal(D.shortWarning(0, 10), null);
   assert.equal(D.shortWarning(6, 10), 'Short gives some topics only 1 sentence — Normal gives each at least 2.');
-  assert.equal(D.shortWarning(12, 10), 'Short gives some topics no sentence — Long gives each at least 2.');
-  assert.equal(D.shortWarning(11, 20), 'Normal gives some topics only 1 sentence — Long gives each at least 2.');
-  assert.equal(D.shortWarning(16, 30), 'Long gives some topics only 1 sentence — mark fewer topics learnt for at least 2 each.');
+  assert.equal(D.shortWarning(12, 10), 'Short gives some topics no sentence — Normal gives each at least 2.');
+  assert.equal(D.shortWarning(16, 30), 'Normal gives some topics only 1 sentence — Long gives each at least 2.');
+  assert.equal(D.shortWarning(26, 50), 'Long gives some topics only 1 sentence — mark fewer topics learnt for at least 2 each.');
 });
 
 test('interleave keeps every item and, where possible, no two neighbours from one group', () => {
@@ -59,6 +59,12 @@ test('interleave keeps every item and, where possible, no two neighbours from on
     const max = Math.max(0, ...groups.map((g) => g.length));
     if (max <= Math.ceil(n / 2)) {
       for (let i = 1; i < out.length; i++) assert.notEqual(out[i].split(':')[0], out[i - 1].split(':')[0], JSON.stringify(groups));
+    } else {
+      const limit = Math.ceil(max / (n - max + 1));
+      for (let i = limit; i < n; i++) {
+        const run = out.slice(i - limit, i + 1);
+        assert.ok(new Set(run.map(x => x.split(':')[0])).size > 1, JSON.stringify(groups));
+      }
     }
   }
   assert.deepEqual(D.interleave([[1, 2], [3, 4]], () => 0).length, 4);
@@ -217,6 +223,27 @@ test('byLeastRecent: earliest day seen first (never first of all), then oldest e
 
 // ---------- The Daily review ----------
 
+test('Daily length keeps the chosen preset, including old settings, without changing ordinary rounds', () => {
+  fresh();
+  const review = D.reviewTopic([]);
+  const current = () => D.topicSettings(review);
+  assert.deepEqual(current(), { length: 30, mode: 'adaptive' });
+  assert.deepEqual(D.LENGTHS.map(l => l.value), [10, 30, 50]);
+  for (const [before, length] of [[10, 10], [20, 30], [30, 50], [99, 30]]) {
+    store.write('etudes-settings-daily', { length: before });
+    assert.deepEqual(current(), { length, mode: 'adaptive' });
+    assert.deepEqual(store.read('etudes-settings-daily'), { length: before });
+  }
+  for (const mode of ['balanced', 'adaptive']) {
+    store.write('etudes-settings-daily', { length: 30, mode });
+    assert.deepEqual(current(), { length: 30, mode });
+  }
+  const nouns = require('../src/topics/nouns.js');
+  store.write(D.settingsKey(nouns), { length: 20 });
+  assert.equal(D.topicSettings(nouns).length, 20);
+  assert.deepEqual(D.topicSettings(D.tablesTopic([])), {});
+});
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // A topic as the registry has them, with a sentence generator that names its items.
@@ -299,7 +326,7 @@ test('the Daily review loads each loader once, in turn, and leaves out the topic
     { title: 'A', text: 'Alpha · learnt 3 Nov' },
     { title: 'B', text: 'all · learnt 4 Nov' },
   ]);
-  assert.equal(review.intro({ length: 10 }), 'Every learnt topic comes up today, in equal shares, mixed. '
+  assert.equal(review.intro({ length: 10, mode: 'balanced' }), 'Give each topic an equal share. Practise only the parts ticked for Sentences in Progress. '
     + 'C: Anki is not there. '
     + 'D: left out until you tick at least one of More in Progress. '
     + 'E: No hints here.');
@@ -327,7 +354,7 @@ test('the Daily review: shares per topic, mixed, each item with its topic, hint 
   let now = at(21, 12);
   const review = D.reviewTopic([a, b, c], () => now);
   await review.prepare();
-  assert.match(review.intro({ length: 10 }), /^Every learnt topic comes up today, in equal shares, mixed\.$/);
+  assert.match(review.intro({ length: 10, mode: 'balanced' }), /^Give each topic an equal share\./);
 
   const [step, ...more] = review.sessions[0].build({ length: 10 }, mulberry32(3));
   assert.equal(more.length, 0);
