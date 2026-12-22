@@ -280,6 +280,21 @@ test('the Daily review with nothing learnt explains how to mark a topic', async 
   assert.equal(review.kind, 'sentences');
 });
 
+test('a late Daily review load cannot restore a previously selected topic', async () => {
+  fresh();
+  let finish;
+  const slow = stub('a', { prepare: () => new Promise(resolve => { finish = resolve; }) });
+  const review = D.reviewTopic([slow, stub('b')]);
+  D.setMark('a', 'sentences', { parts: ['a'] });
+  const abandoned = review.prepare();
+  D.setMark('a', 'sentences', null);
+  D.setMark('b', 'sentences', { parts: ['b'] });
+  await review.prepare();
+  finish();
+  await abandoned;
+  assert.deepEqual(review.listing().map(r => r.title), ['B']);
+});
+
 test('the Daily review loads each loader once, in turn, and leaves out the topics it cannot use', async () => {
   fresh();
   const events = [];

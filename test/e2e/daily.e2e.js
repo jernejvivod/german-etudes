@@ -8,6 +8,17 @@ const assert = require('node:assert/strict');
 const { withApp, skip } = require('./harness.js');
 const { dayOf } = require('../../src/core/daily.js');
 
+test('Home clears both daily completions at 4 am and keeps keyboard focus', { skip }, () =>
+  withApp(async ({ evaluate, click, key, waitFor }) => {
+    await evaluate("Date.now = () => +new Date(2026, 2, 29, 3, 59, 59, 700); Etudes.daily.noteDone('sentences', []); Etudes.daily.noteDone('table', [])");
+    await click('#btn-progress');
+    await key('Escape');
+    assert.equal(await evaluate("document.querySelectorAll('#daily .done').length"), 2);
+    await evaluate("document.querySelector('#daily [data-topic=daily]').focus(); Date.now = () => +new Date(2026, 2, 29, 4); void 0");
+    await waitFor("!document.querySelector('#daily .done')", 'both daily cards to refresh');
+    assert.equal(await evaluate('document.activeElement.dataset.topic'), 'daily');
+  }));
+
 test('marking topics learnt and the Daily review', { timeout: 120000, skip }, () => withApp(async (app) => {
   const { evaluate, waitFor, screen, focused, click, text, key, shot, openTopic, choose, checkedChoices, tickPart, tickTopic, learnt, finishDrill, said } = app;
   const card = () => text('#daily [data-topic="daily"] .topic-sub');

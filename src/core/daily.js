@@ -254,11 +254,13 @@
   function reviewTopic(topics, clock = Date.now) {
     let ready = []; // [{ topic, settings, since }]: the learnt topics this review uses, their scope fitted
     let leftOut = []; // a note on each learnt topic it cannot use
+    let request = 0;
 
     const learnt = (all = marks()) => learntOf('sentences', topics, all);
 
     // Loads the learnt topics' data (each loader once: most topics share vocab.prepare) and checks their scopes.
     async function prepare() {
+      const current = ++request;
       const all = marks();
       const topicsLearnt = learnt(all);
       const errors = new Map();
@@ -269,6 +271,7 @@
         } catch (err) {
           error = String(err.message || err);
         }
+        if (current !== request) return null; // reopened with a newer selection
         errors.set(load, error || null);
       }
       const failed = topicsLearnt.filter((t) => errors.get(t.prepare));

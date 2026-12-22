@@ -33,6 +33,11 @@ test('templates: slots, singular / plural and the capitalized sentence start', (
 
 test('Anki fields are cleaned of HTML and entities', () => {
   assert.equal(C.clean('Die <b>Apotheke</b> ist&nbsp;zu.<br>Ja &amp; nein'), 'Die Apotheke ist zu. Ja & nein');
+  assert.equal(C.clean('f&#xFC;r &#223; &#x1F34E;'), 'für ß 🍎');
+});
+
+test('invalid character references in a single card cannot interrupt loading the deck', () => {
+  assert.equal(C.clean('&#1114112; &#xD800; &#0; &unknown;'), '\uFFFD \uFFFD \uFFFD &unknown;');
 });
 
 test('typed answer display', () => {
