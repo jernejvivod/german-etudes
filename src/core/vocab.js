@@ -36,8 +36,8 @@
   // Mixed declension: -n like an n-noun, but the genitive adds -ns.
   const MIXED_GENITIVE = new Set(['Name', 'Gedanke', 'Wille', 'Glaube', 'Buchstabe', 'Friede', 'Funke', 'Same']);
 
-  // Forms that differ from the plural: der Herr → den Herrn (plural Herren).
-  const OBLIQUE = { Herr: 'Herrn' };
+  // The plural either differs (Herren) or is missing on some animal cards.
+  const OBLIQUE = { Herr: 'Herrn', Löwe: 'Löwen', Affe: 'Affen', Elefant: 'Elefanten' };
   const SIBILANT = /(s|ß|x|z|sch)$/;
 
   // animate: the ending rule only holds for people and animals (der Junge, der Löwe — not der See, der Staat).
@@ -64,7 +64,8 @@
     const pos = clean(note.pos);
     const article = clean(note.article);
     const [sg, ...rest] = clean(note.word).split(',').map((x) => x.trim());
-    const pluralOnly = !rest.length && article === 'die' && /\bpl\b/.test(pos);
+    // Two food cards use the number of the English gloss (seafood, hash browns).
+    const pluralOnly = !rest.length && article === 'die' && (sg === 'Meeresfrüchte' || (sg !== 'Rösti' && /\bpl\b/.test(pos)));
     const parsed = { g: pluralOnly ? 'pl' : ARTICLE_GENDER[article], sg, pl: pluralOnly ? sg : null, alts: [], messy: false, pos };
     for (const part of rest) {
       const alt = part.match(/^(der|die|das) ([A-ZÄÖÜ]\S*)$/);
@@ -224,7 +225,9 @@
   const MASS_GLOSS = gloss('jewellery|costume jewellery|make-up|toothpaste|shampoo|shower gel|soap|perfume|paper|toilet paper|underwear');
   // Food that is countable although the card gives no plural: singular only, with an article ("eine Banane", not "gute Banane").
   const COUNT_FOOD = gloss('olive|pea|chickpea|bean|legume|banana|lime|pineapple|aubergine|eggplant|courgette|zucchini|grape|nut|peanut|walnut'
-    + '|almond|(honeydew |water)?melon|chop|cutlet|egg white|spice|soft drink|dish|meal|course|omelette|pasty|side dish|pancake');
+    + '|almond|(honeydew |water)?melon|chop|cutlet|egg white|spice|soft drink|dish|meal|course|omelette|pasty|side dish|pancake|hash browns|nibbles');
+  // Plurals on these cards describe varieties, while the singular usually denotes a substance.
+  const FOOD_MATERIALS = new Set('Salz Pfeffer Zucker Essig Öl Senf Ketchup Alkohol Honig Marmelade Käse Schokolade Gemüse'.split(' '));
   const ABSTRACT = /(ung|heit|keit|schaft|ion|tät|nis|tum|ismus)$/;
   // Nouns no frame fits although their gloss or heading says otherwise: misleading glosses (Sender "station", Quadrat
   // "square", Waggon "car"), people only ever "of" someone (Mitglied, Elternteil) or not a person (Volk), qualities that are not ones
@@ -290,6 +293,7 @@
     if (!kinds.length) return null;
     const cat = kinds.map(categoryOf).find(Boolean) || null;
     const mass = kinds.includes('quality') || glossIs(MASS_GLOSS)
+      || (kinds.includes('food') && FOOD_MATERIALS.has(sg))
       || (kinds.some((k) => k === 'food' || k === 'weather') && !pl && !glossIs(COUNT_FOOD));
 
     const family = person && heading === FAMILY_HEADING;
@@ -310,7 +314,7 @@
       if (MIXED_GENITIVE.has(sg)) {
         noun.obl = pl || sg + 'n';
         noun.sg = [sg, noun.obl, noun.obl, genitive(sg, g)];
-      } else if (isNNoun(sg, pl, g, animate)) {
+      } else if ((animate && g === 'm' && Object.hasOwn(OBLIQUE, sg)) || isNNoun(sg, pl, g, animate)) {
         noun.obl = OBLIQUE[sg] || pl;
         noun.sg = [sg, noun.obl, noun.obl, noun.obl];
       } else {

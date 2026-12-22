@@ -17,20 +17,12 @@
     const phrase = render(item.tokens.slice(start, end));
     const before = render(item.tokens.slice(0, start));
     const lower = text => text.charAt(0).toLowerCase() + text.slice(1);
-    if (item.case === 'gen') {
-      const head = before.replace('Das ist das Haus ', 'das Haus ').replace('Wir feiern den Geburtstag ', 'der Geburtstag ');
-      return lower(head) + phrase;
-    }
-    if (item.case === 'dat') {
-      if (before === 'Bei ' || before.endsWith('mit ')) return (before === 'Bei ' ? 'bei ' : 'mit ') + phrase;
-      if (/^Sie (gibt|schreibt|erzählt) $/.test(before)) return lower(render(item.tokens).replace(/[.?!]$/, ''));
-      return lower(before) + phrase;
-    }
-    if (item.case === 'acc') {
-      if (before.endsWith('für ')) return 'für ' + phrase;
-      return lower(before) + phrase;
-    }
-    if (before) return lower(before) + phrase;
+    if (item.case === 'gen') return lower(before) + phrase;
+    const prep = before.match(/\b(bei|mit) $/i);
+    if (item.case === 'dat' && prep) return lower(prep[0]) + phrase;
+    if (item.case === 'acc' && before.endsWith('für ')) return 'für ' + phrase;
+    // Keep separable prefixes (ich probiere … an) and complements that
+    // disambiguate a two-way preposition (in … kann ich gut laufen).
     return lower(render(item.tokens).replace(/[.?!]$/, ''));
   }
 

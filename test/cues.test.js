@@ -70,6 +70,19 @@ test('compact cues keep the inflected phrase and board cues reconstruct the orig
   }
 });
 
+test('compact adjective cues keep separable prefixes and the verb after an initial phrase', () => {
+  const topic = topics.find(t => t.id === 'adjectives');
+  const { table, pool } = fixture(topic);
+  const q = pool.find(q => q.group === 'mixed' && q.r === 1 && q.c === 0);
+  function prompt(before, after, c, det, ending) {
+    const item = { case: c, tokens: [before, cloze.gap('det', '', 'ein', det), ' ', cloze.gap('adj', '', 'warm', ending), ' ', 'Mantel', after] };
+    return adapt({ ...topic, buildItem: () => item }, table, {}, 'contextual', q).prompt;
+  }
+  assert.equal(prompt('Ich probiere ', ' an.', 'acc', 'en', 'en'), 'ich probiere einen warm___ Mantel an');
+  assert.equal(prompt('In ', ' friere ich nicht.', 'dat', 'em', 'en'), 'in einem warm___ Mantel friere ich nicht');
+  assert.equal(prompt('Ich bin mit ', ' zufrieden.', 'dat', 'em', 'en'), 'mit einem warm___ Mantel');
+});
+
 test('two-way article depends on destination versus location, not the table classification', () => {
   const { cue, pool } = fixture(topics.find(t => t.id === 'prepositions'));
   const q = pool.find(q => q.prompt === 'auf');
