@@ -358,6 +358,18 @@ test('bare plural family roles get general contexts while identified relatives c
   assert.ok(frames('mixed').includes('Wir besuchen {0} am Sonntag.'));
   assert.ok(frames('strong').length);
   assert.ok(frames('strong').every(t => !t.includes('besuchen')));
+  const mother = { lemma: 'Mutter', cat: 'person', family: true, onlyOne: true };
+  assert.ok(G.adjectivesFor(mother, 'pos', false).includes('lieb'));
+  assert.ok(!G.adjectivesFor(mother, 'pos', true).includes('lieb'));
+  assert.ok(G.framesFor('weak', 'pl', 'acc', mother).every(f => !f.t.includes('besuchen')));
+  assert.ok(G.framesFor('weak', 'f', 'acc', mother).some(f => f.t.includes('besuchen')));
+  const uncle = { lemma: 'Onkel', cat: 'person', family: true };
+  for (const [degree, verb] of [['p1', 'warten'], ['p2', 'einladen']]) {
+    const admits = (n, v) => G.framesFor(v, 'pl', 'acc', n, degree).some(f => f.part.inf === verb);
+    assert.ok(admits(mother, 'strong'));
+    assert.equal(G.framesFor('strong', 'pl', 'acc', uncle, degree).length, 0);
+    assert.ok(admits(uncle, 'weak'));
+  }
 });
 
 test('one shoe can be tried on, but wearing shoes calls for a pair', () => {

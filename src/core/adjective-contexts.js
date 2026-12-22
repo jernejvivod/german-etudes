@@ -397,7 +397,7 @@
   context('fit', '{0} {gefällt|gefallen} mir besser. / {0} {wäre|wären} mir lieber.',
     'Ich bevorzuge {0}. / Ich entscheide mich für {0}. / Ich probiere {0} an.',
     'Ich fühle mich in {0} wohler. / Was hältst du von {0}? / Ich schaue mich nach {0} um.',
-    'Die Farbe {0} gefällt mir besser. / Wie hoch ist der Preis {0}?');
+    'Beim Kauf {0} achte ich auf die Qualität. / Bei der Auswahl {0} hilft mir eine Freundin.');
   context('milder', '{0} {wäre|wären} besser für mich. / {0} {ist|sind} besser verträglich.',
     'Ich vertrage {0} besser. / Sie empfiehlt mir {0}.',
     'Ich habe bessere Erfahrungen mit {0} gemacht. / Die Apothekerin rät zu {0}.',
@@ -442,7 +442,7 @@
   context('spontaneity', '{0} zeichnet sie aus.', 'Die Aufgabe verlangt {0}.', 'Er reagiert mit {0}.', 'Das war ein Beispiel {0}.');
   context('passion', 'Beim zweiten Auftritt war {0} zu spüren.', 'Der Beruf verlangt {0}.', 'Sie singt mit {0}.', 'Das Konzert war Ausdruck {0}.');
   context('reason', '{0} setzt sich durch.', 'Die Lage erfordert {0}.', 'Sie lässt sich von {0} leiten.', 'Das ist eine Frage {0}.');
-  context('pride', '{0} ist ihm anzusehen.', 'Sie empfindet {0}.', 'Er spricht mit {0} über seine Arbeit.', 'Trotz {0} blieb sie bescheiden.');
+  context('pride', 'Nach dem zweiten Sieg war {0} zu spüren.', 'Sie empfindet {0}.', 'Er spricht mit {0} über seine Arbeit.', 'Trotz {0} blieb sie bescheiden.');
   context('pity', '{0} bewegt ihn.', 'Sie empfindet {0}.', 'Er sah sie mit {0} an.', 'Trotz {0} konnte er nicht helfen.');
   context('trust', '{0} wächst langsam.', 'Das erfordert {0}.', 'Sie begegnet ihm mit {0}.', 'Das ist ein Zeichen {0}.');
   context('suspicion', '{0} erschwert die Zusammenarbeit.', 'Der Vorfall weckte {0}.', 'Er reagierte mit {0}.', 'Trotz {0} stimmte sie zu.');
@@ -604,9 +604,11 @@
     'Sie bemerkt {0}. / Er spricht über {0}.', 'Sie erzählt von {0}. / Er berichtet von {0}.',
     'Das ist ein Zeichen {0}. / Seine Worte sind Ausdruck {0}.');
 
+  // Bare plurals such as wartende Eltern can identify a group. More
+  // specific relatives usually need an article or possessive.
+  const familyGroups = new Set('Eltern Großeltern Mutter Vater Geschwister'.split(' '));
   function participleFrames(name, caseKey, noun, variant) {
-    if (noun.family && variant === 'strong' && (name === 'schlafen' || name === 'stressen')) return [];
-    if (name === 'einladen' && noun.family && variant === 'strong' && caseKey === 'acc') return [{ t: 'Die Gastgeber begrüßen {0} beim Familienfest.' }];
+    if (noun.family && variant === 'strong' && (!familyGroups.has(noun.lemma) || name === 'schlafen' || name === 'stressen')) return [];
     if (name === 'öffnen' && noun.lemma === 'Büchse' && caseKey === 'nom') return [{ t: '{0} {steht|stehen} im Kühlschrank.' }];
     if (name === 'kaufen' && profile(noun)?.context === 'care') {
       return variant === 'strong' ? patterns.recall[caseKey] : patterns.purchasedCare[caseKey];
@@ -628,8 +630,10 @@
   // The plural Papiere means documents rather than sheets of paper.
   const papers = { context: 'document', preferred: ['wichtig', 'vertraulich'], acceptable: ['alt'] };
   const mouse = { context: 'device', preferred: ['neu', 'kabellos'], acceptable: ['ergonomisch'] };
+  const parents = { context: 'family', preferred: ['fürsorglich', 'hilfsbereit'], acceptable: ['freundlich'], comparison: [] };
   function profile(noun, plural) {
     if (noun.lemma === 'Maus' && noun.cat === 'thing') return mouse;
+    if (plural && noun.family && noun.onlyOne) return parents;
     return plural && noun.lemma === 'Papier' ? papers : entries.get(noun.lemma);
   }
 
@@ -672,6 +676,7 @@
       if (!name) return [];
     }
     if (variant === 'strong' && plural && name === 'family') name = 'familyRoles';
+    if (variant === 'weak' && plural && noun.onlyOne && name === 'family') name = 'people';
     if (variant === 'mixed' && noun.cat === 'quality') name = 'personalQuality';
 
     // A material has no single back page. A particular sheet can have one.
@@ -680,7 +685,7 @@
     }
     if (variant === 'strong' && plural && caseKey === 'gen') {
       if (name === 'laundry') return [{ t: 'Die Herstellung {0} ist aufwendig.' }];
-      if (name === 'accessory' || name === 'fit') return [{ t: 'Die Auswahl {0} ist groß.' }, { t: 'Der Verkauf {0} läuft gut.' }];
+      if (name === 'accessory') return [{ t: 'Die Auswahl {0} ist groß.' }, { t: 'Der Verkauf {0} läuft gut.' }];
     }
     return patterns[name][caseKey];
   }

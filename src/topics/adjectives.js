@@ -185,6 +185,7 @@
     return DETERMINERS[variant].filter((d) => (plural ? !d.countSg : !d.plOnly && !(d.countSg && noun.mass))
       && !(d.stem === 'kein' && (!frame.kein || noun.cat === 'quality')) && !frame.no?.includes(d.stem)
       && !(d.kind === 'poss' && (!vocab.possessiveFits(noun, plural) || frame.part?.inf === 'finden'))
+      && !(d.kind === 'poss' && isParticiple(degree) && noun.lemma === 'Mädchen')
       && !(d.kind === 'poss' && isGraded(degree) && contexts.ageInGroup.has(noun.lemma))
       && !(d.stem === 'unser' && !plural && (contexts.personalItems.has(noun.lemma) || noun.lemma === 'Verlobt'))
       && !(degree === 'comp' && d.kind === 'poss' && !plural && !noun.mass && noun.cat !== 'person')
