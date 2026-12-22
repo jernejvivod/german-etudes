@@ -121,7 +121,7 @@
   function entryOf(inf, rest, opts = {}, v = verbs.verb(inf)) {
     const lead = (rest.match(LEADING) || [''])[0];
     return {
-      inf, rest, lead: lead.trim(), tail: rest.slice(lead.length), verb: v,
+      inf, rest, lead: lead.trim(), tail: rest.slice(lead.length), verb: v, subject: opts.subject,
       tenses: opts.tenses || ['praes', 'praet', 'perf'], time: opts.time !== false, aux: opts.aux,
     };
   }
@@ -187,7 +187,7 @@
   // ("Nachdem ich gegessen hatte, gab es Kaffee und Kuchen.").
   function sentence(entry, tense, source, rnd, origin = 'builtin') {
     const v = entry.verb;
-    const subj = subject(pick(TENSE_SUBJECTS[tense], rnd), source, rnd);
+    const subj = entry.subject ? { text: entry.subject, person: '3sg' } : subject(pick(TENSE_SUBJECTS[tense], rnd), source, rnd);
     const pi = PERSONS.indexOf(subj.person);
     const nachdem = tense === 'plusq' && rnd() < 0.4;
     const time = entry.time && !nachdem ? pick(TIMES[tense], rnd) : '';
@@ -223,8 +223,8 @@
 
   // ---------- My irregular verbs ----------
 
-  // What follows the learnt irregular verbs of the deck that have no built-in sentence. Verbs without a person as subject
-  // (gelingen, betreffen, schwellen) have none: they get their table row and the deck's sentences.
+  // Extra phrases for learnt irregular verbs. Some need a particular subject instead of a random person.
+  const fixedSubject = (subject, rest, aux) => [rest, { subject, time: false, aux }];
   const PHRASES = {
     umziehen: ['nach Berlin'], zugestehen: ['ihr das Recht'], befehlen: ['es ihm'], vorhersehen: ['das Problem', { time: false }],
     großziehen: ['drei Kinder', { time: false }], leihen: ['ihm mein Fahrrad'], verzeihen: ['ihm den Fehler'], anhaben: ['eine rote Jacke'],
@@ -245,6 +245,40 @@
     sterben: ['fast vor Langeweile'], verbinden: ['die zwei Kabel'], anziehen: ['eine warme Jacke'], schreien: ['sehr laut'],
     wegnehmen: ['ihm das Handy'], abbiegen: ['nach links'], tun: ['nichts'], lügen: ['nie', { time: false }],
     heißen: ['wirklich so', { time: false }], zwingen: ['ihn zu nichts'], schweigen: ['sehr lange'],
+    erziehen: ['die Kinder zweisprachig', { time: false }], aussprechen: ['das Wort richtig'],
+    begreifen: ['das Problem'], abschreiben: ['den Text von der Tafel'], berufen: ['eine Expertin in den Ausschuss'],
+    vorlesen: ['dem Kind eine Geschichte'], durchfallen: ['bei der Prüfung'], entlassen: ['den Patienten aus dem Krankenhaus'],
+    beschreiben: ['den Weg zum Bahnhof'], empfangen: ['die Gäste im Garten'], ausgehen: ['mit Freunden'],
+    genießen: ['die Ruhe'], teilnehmen: ['an einem Kurs'], reiten: ['zum See', { aux: 'sein' }], rennen: ['zum Bus'],
+    pfeifen: ['ein Lied'], erraten: ['die richtige Antwort'], bieten: ['ihm Hilfe'], anbieten: ['ihr einen Kaffee'],
+    ausgeben: ['viel Geld für Bücher'], anstehen: ['an der Kasse'], erwerben: ['ein Grundstück'],
+    backen: ['einen Kuchen'], schneiden: ['das Brot in Scheiben'], braten: ['die Kartoffeln in Öl'],
+    eintreten: ['ins Zimmer'], abschließen: ['die Haustür'], abwaschen: ['das Geschirr'],
+    abfahren: ['um acht Uhr', { aux: 'sein' }], hinkommen: ['mit dem Bus'], zurückkommen: ['aus Köln'],
+    losfahren: ['um sieben Uhr', { aux: 'sein' }], beladen: ['den Lastwagen mit Holz'],
+    blasen: ['in die Pfeife'], aufgeben: ['ein Paket bei der Post'], senden: ['ihr einen Brief'],
+    aufnehmen: ['ein Lied'], zurückrufen: ['ihn'], aufladen: ['das Handy'],
+    hochfahren: ['den Rechner', { aux: 'haben' }], herunterfahren: ['den Rechner', { aux: 'haben' }],
+    eingeben: ['das Passwort'], beraten: ['eine Kundin'], gießen: ['die Blumen'], erfinden: ['eine Geschichte'],
+    schießen: ['ein Tor'], fliehen: ['über die Grenze'], verraten: ['ihm das Geheimnis'],
+    unterschreiben: ['den Vertrag'], gestehen: ['den Fehler'], beweisen: ['das Gegenteil'],
+    verschieben: ['den Termin'], unterbrechen: ['das Gespräch'], springen: ['ins Wasser'],
+    einsteigen: ['in den Zug'], aussteigen: ['am Hauptbahnhof'], weggehen: ['früh'],
+    vorbeifahren: ['am Rathaus', { aux: 'sein' }], fortgehen: ['nach dem Essen'],
+    verschwinden: ['hinter der Ecke'], messen: ['die Temperatur'], wiegen: ['das Paket'],
+    vergleichen: ['die Preise'], entscheiden: ['über den Antrag'], sollen: ['pünktlich kommen', MODAL],
+
+    gelingen: fixedSubject('der Kuchen', 'mir gut'), betreffen: fixedSubject('die Änderung', 'uns alle'),
+    schwellen: fixedSubject('der Fluss', 'nach dem Regen'), klingen: fixedSubject('die Idee', 'gut'),
+    gefallen: fixedSubject('das Buch', 'mir sehr'), auslaufen: fixedSubject('das Schiff', 'um acht Uhr'),
+    sinken: fixedSubject('der Wasserstand', 'langsam'), fließen: fixedSubject('das Wasser', 'in den Keller'),
+    aufgehen: fixedSubject('die Sonne', 'um sechs Uhr'), untergehen: fixedSubject('die Sonne', 'hinter den Bergen'),
+    brennen: fixedSubject('das Licht', 'die ganze Nacht'), gefrieren: fixedSubject('das Wasser', 'über Nacht', 'sein'),
+    übertragen: fixedSubject('der Sender', 'das Spiel live'), steigen: fixedSubject('die Temperatur', 'um zwei Grad'),
+    unterwerfen: fixedSubject('der König', 'das Nachbarland'), ausbrechen: fixedSubject('das Feuer', 'in der Küche'),
+    freisprechen: fixedSubject('das Gericht', 'den Angeklagten'), festnehmen: fixedSubject('die Polizei', 'den Täter'),
+    betrügen: fixedSubject('der Händler', 'seine Kunden'), anhalten: fixedSubject('der Busfahrer', 'den Bus'),
+    enthalten: fixedSubject('der Bericht', 'einen Fehler'),
   };
 
   // The reflexive ones: {RA} / {RD} is the reflexive pronoun in the accusative / dative ("Ich breche mir das Bein").
@@ -252,6 +286,8 @@
     umziehen: ['{RA} schnell'], anschließen: ['{RA} der Gruppe'], befinden: ['{RA} im Büro'], brechen: ['{RD} das Bein'],
     entscheiden: ['{RA} für das rote Auto'], unterhalten: ['{RA} mit den Nachbarn'], verbrennen: ['{RD} die Finger'],
     anziehen: ['{RA} warm'],
+    einschreiben: ['{RA} an der Universität'], waschen: ['{RA} mit kaltem Wasser'], bewerben: ['{RA} um eine Stelle'],
+    ansehen: ['{RD} den Film'], aufhalten: ['{RA} im Ausland'],
   };
 
   // A sentence entry for a deck verb: the built-in one, or its phrase (a reflexive one for a reflexive card).
@@ -364,10 +400,12 @@
   function myVerbsSteps(settings, rnd) {
     const source = settings.vocab || 'builtin';
     const round = nextVerbs(irregularVerbs(source), source);
-    return [
-      { type: 'table', label: 'My irregular verbs', table: myVerbsTable(round) },
-      drillStep(myVerbsSentences(round, source, rnd)),
-    ];
+    const table = myVerbsTable(round);
+    const items = myVerbsSentences(round, source, rnd);
+    const steps = [{ type: 'table', label: 'My irregular verbs', table }];
+    if (items.length) steps.push(drillStep(items));
+    else table.lead += ' No matching sentences for these verbs yet. This round covers the forms only.';
+    return steps;
   }
 
   // ---------- Imperativ ----------
@@ -424,14 +462,17 @@
   const NO_MODAL = new Set([...MODALS, 'sein', 'haben', 'werden', 'wissen', 'kennen', 'scheinen', 'heißen', 'aussehen', 'stinken',
     'riechen', 'befinden', 'leiden', 'bekommen', 'erhalten', 'vergessen', 'fallen', 'sterben', 'wachsen', 'besitzen', 'stehen',
     'zusammenstoßen', 'erfahren', 'verbrennen', 'brechen', 'übertreiben', 'lügen', 'liegen', 'sitzen', 'einschlafen', 'anhaben',
-    'verlieren', 'stehlen']);
+    'verlieren', 'stehlen', 'durchfallen', 'verschwinden']);
   const NEGATED = /\b(nicht|nie|nichts|kein\w*)\b/;
 
   // The sentence entries that fit: with the Anki option the deck's verbs (each with its note, so the due and hard ones
   // are picked most), and the built-in ones too where only a few of the deck's fit (vocab.prefer); else the built-in ones.
   function entriesWhere(source, fits) {
     const builtin = BUILTIN.filter(fits);
-    return source === 'anki' ? vocab.prefer(deck().entries.filter(fits), builtin, (e) => e.inf) : builtin;
+    if (source !== 'anki') return builtin;
+    // Both reported speech and the modal prompts supply their own human subject.
+    const mine = deck().entries.filter(e => !e.subject && fits(e));
+    return vocab.prefer(mine, builtin, (e) => e.inf);
   }
 
   // The entries a modal can go before.
@@ -712,7 +753,13 @@
     const clauseOf = (i) => parts.slice(0, i).filter((p, k) => k % 2 === 0 && CLAUSE_END.test(p)).length;
     // A finite form: joined with the particle ("ankam") or the form with the particle closing the clause ("kam … an.").
     // Not the infinitive ("Kann ich mich umziehen?"), nor an imperative ("Störe sie nicht.").
-    const imperative = (i) => i === words[0].i && !/\?\s*$/.test(parts.join(''));
+    const imperative = (i) => {
+      if (i === words[0].i) return !/\?\s*$/.test(parts.join(''));
+      if (words[0].w === 'bitte' && i === words[1].i) return true;
+      // Avoid ambiguous coordinated requests such as „Macht … und schließt … ab“.
+      return words[0].w.endsWith('t') && lower(parts[i - 2]) === 'und' &&
+        v.pres[4].includes(lower(parts[i])) && clauseOf(i) === 0;
+    };
     const finite = (forms) => {
       for (const { i, w } of words) {
         if (w === v.inf || imperative(i)) continue;
@@ -933,7 +980,7 @@
     id: 'verbforms',
     title: 'Verbformen',
     subtitle: 'Präsens, Präteritum, Perfekt, Konjunktiv I and II, Imperativ and Modalverben — fährt, fuhr, ist gefahren, würde fahren, fahr!, hat fahren müssen, er sagt, er fahre',
-    intro: vocab.intro('Write the principal parts of the round\'s verbs, then the verb forms in sentences: the vowel change in the Präsens, the Präteritum, haben or sein in the Perfekt, the Plusquamperfekt and Futur, the Konjunktiv II, the Imperativ, the modal verbs and lassen (hat arbeiten müssen; er muss krank sein; hat das Auto reparieren lassen) and the Konjunktiv I of reported speech (er sagt, er sei krank). "My irregular verbs" goes through all your learnt irregular verbs, eight a round: their forms first, then two sentences each.', null, status),
+    intro: vocab.intro('Write the principal parts of the round\'s verbs, then the verb forms in sentences: the vowel change in the Präsens, the Präteritum, haben or sein in the Perfekt, the Plusquamperfekt and Futur, the Konjunktiv II, the Imperativ, the modal verbs and lassen (hat arbeiten müssen; er muss krank sein; hat das Auto reparieren lassen) and the Konjunktiv I of reported speech (er sagt, er sei krank). "My irregular verbs" goes through all your learnt irregular verbs, up to eight per round. Practise their forms first, then up to two sentences each where examples are available.', null, status),
     defaults: { tenses: ['praes', 'praet', 'perf'], vocab: 'anki', length: 10 },
     prepare: vocab.prepare,
     options: [

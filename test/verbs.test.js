@@ -47,6 +47,8 @@ test('Partizip II and auxiliary: ge-, -ieren, prefixes, sein for motion and chan
     'hat angerufen', 'ist aufgestanden', 'ist eingeschlafen', 'hat ferngesehen', 'hat teilgenommen', 'hat vorbereitet',
     'ist begegnet', 'hat anvertraut', 'ist gereist', 'ist umgezogen', 'hat geerbt']);
   assert.equal(perfect('fahren'), 'ist gefahren');
+  assert.equal(perfect('gefrieren'), 'ist gefroren');
+  assert.deepEqual(V.verb('gefrieren').aux, ['sein', 'haben']);
   assert.deepEqual(V.verb('fahren').aux, ['sein', 'haben']);
   // Reflexive verbs take haben; separable ones keep the particle apart.
   assert.equal(V.verb('umziehen', { reflexive: true }).aux[0], 'haben');

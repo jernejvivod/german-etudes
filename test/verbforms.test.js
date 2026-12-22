@@ -53,6 +53,8 @@ test('deck sentences: the verb form is gapped where it stands; infinitives, impe
     note('aufstehen', 'Ich stehe jeden Tag um sechs auf.', { pos: 'v-sep-irr' }),
     note('umziehen', 'Wo kann ich mich umziehen?', { pos: 'v-sep-irr' }),
     note('stören', 'Störe sie nicht, wenn sie arbeitet.'),
+    note('korrigieren', 'Bitte korrigiere den letzten Satz.'),
+    note('abschließen', 'Macht das Licht aus und schließt die Tür ab.'),
     note('reinigen', 'Sie muss gereinigt werden.'),
     note('antworten', 'Er hat eine E-Mail geschickt und sie haben sofort geantwortet.'),
     note('erwarten', 'Sie kamen früher an, als wir erwartet hatten.'),
@@ -139,14 +141,69 @@ test('my irregular verbs: eight a round in turn until all have come up, forms ta
   const parts = table.table.blocks[0];
   const i = parts.rows.indexOf('sich anziehen');
   assert.deepEqual([parts.answers[0][i], parts.answers[2][i]], [['zieht an'], ['hat angezogen']]);
-  // Two sentences per verb with a phrase or deck sentence; gelingen has neither.
+  // A non-personal verb such as gelingen needs a suitable subject, even without a deck example.
   for (const v of rows(first)) {
     const n = drill.items.filter((it) => it.verb === v.replace('sich ', '')).length;
-    assert.equal(n, v === 'gelingen' ? 0 : 2, v);
+    assert.equal(n, 2, v);
   }
   assert.ok(drill.items.some((it) => /^Wir \[?sind/.test(text(it)) || text(it) === 'Wir sind gestern nach Berlin gefahren.'));
   assert.ok(drill.items.filter((it) => it.verb === 'anziehen').every((it) => / (mich|dich|sich|uns|euch) /.test(text(it))), 'reflexive pronoun in place');
   V.useNotes([]);
+});
+
+test('a learnt verb with no example or phrase still gets its table without an empty drill', t => {
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  V.useNotes([ankiNote('entkommen, entkommt, entkam, ist entkommen', { pos: 'v-irr' })]);
+  const steps = T.sessions[1].build(T.defaults, mulberry32(6));
+  assert.deepEqual(steps.map(s => s.type), ['table']);
+  assert.deepEqual(steps[0].table.blocks[0].rows, ['entkommen']);
+  assert.match(steps[0].table.lead, /no matching sentences/i);
+});
+
+test('learnt irregulars with sparse examples have two usable tenses and suitable subjects', t => {
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  const words = ['erziehen', 'aussprechen', 'sich einschreiben', 'begreifen', 'schwellen', 'abschreiben', 'entscheiden',
+    'berufen', 'vorlesen', 'sich waschen', 'gelingen', 'durchfallen', 'entlassen', 'betreffen', 'sich bewerben', 'beschreiben'];
+  V.useNotes(words.map(word => ankiNote(word, { pos: 'v-irr' })));
+  const pool = T.irregularVerbs('anki');
+  assert.equal(pool.length, words.length);
+  const rnd = mulberry32(280);
+  for (const v of pool) {
+    const items = T.myVerbsSentences([v], 'anki', rnd);
+    assert.equal(new Set(items.map(i => i.tense)).size, 2, v.inf);
+    for (const item of items) {
+      assert.equal(item.verb, v.inf);
+      assert.ok(item.notes.some(n => n.word.endsWith(v.inf)));
+      assert.doesNotMatch(text(item), /[{}]|undefined/);
+    }
+  }
+  const perfect = verb => text(T.sentence(T.entryFor(verbs.verb(verb)), 'perf', 'builtin', rnd));
+  assert.equal(perfect('gelingen'), 'Der Kuchen ist mir gut gelungen.');
+  assert.equal(perfect('betreffen'), 'Die Änderung hat uns alle betroffen.');
+  assert.equal(perfect('schwellen'), 'Der Fluss ist nach dem Regen geschwollen.');
+  assert.equal(perfect('gefrieren'), 'Das Wasser ist über Nacht gefroren.');
+  assert.equal(perfect('aufgehen'), 'Die Sonne ist um sechs Uhr aufgegangen.');
+  for (const pool of [T.reportEntries('anki'), T.reportEntries('anki', true), T.modalEntries('anki')]) {
+    assert.ok(pool.every(entry => !entry.subject), 'a fixed subject must never turn into a speaker or a modal subject');
+  }
+});
+
+test('newly learnt cards support movement, a reflexive dative and the modal sollen', t => {
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  V.useNotes(['sich ansehen', 'reiten, reitet, ritt, hat/ist geritten', 'sollen', 'gefrieren']
+    .map(word => ankiNote(word, { pos: 'v-irr' })));
+  const [table, drill] = T.sessions[1].build(T.defaults, mulberry32(8));
+  assert.equal(table.table.blocks[0].rows.length, 4);
+  assert.equal(drill.items.length, 8);
+  const items = inf => drill.items.filter(i => i.verb === inf);
+  assert.deepEqual(items('sollen').map(i => i.tense).sort(), ['praes', 'praet']);
+  const entry = inf => T.entryFor(T.irregularVerbs('anki').find(v => v.inf === inf));
+  const perfect = inf => text(T.sentence(entry(inf), 'perf', 'builtin', () => 0));
+  assert.equal(perfect('reiten'), 'Ich bin gestern zum See geritten.');
+  assert.equal(perfect('ansehen'), 'Ich habe mir gestern den Film angesehen.');
 });
 
 test('phrases: reflexive pronouns in every person, pronouns before the time word', () => {
