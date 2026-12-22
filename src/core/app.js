@@ -1087,11 +1087,12 @@
 
   function onTableKey(e) {
     const info = cellInfo.get(e.target);
-    if (!info) return;
+    // This handler runs before the document's Enter guard. A held key must not grade the grid.
+    if (!info || e.isComposing || (e.key === 'Enter' && e.repeat)) return;
     if (board) {
-      if (e.key === 'Enter' && !e.isComposing) {
+      if (e.key === 'Enter') {
         e.preventDefault();
-        if (!e.repeat) submitBreaker();
+        submitBreaker();
       }
       return;
     }

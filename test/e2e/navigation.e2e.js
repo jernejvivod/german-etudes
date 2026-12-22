@@ -105,6 +105,12 @@ test('back to the topic list from every screen', { timeout: 120000, skip }, () =
   await key('ArrowDown');
   const second = await focused();
   assert.notEqual(second, first, 'arrows still move between cells');
+  await key('Enter', false, true);
+  assert.equal(await focused(), second, 'holding Enter cannot skip cells and grade an unfinished table');
+  await evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+    key: 'Enter', bubbles: true, isComposing: true,
+  }))`);
+  assert.equal(await focused(), second, 'confirming a composition stays in this cell');
   await key('Escape', true);
   assert.equal(await screen(), 'table');
   assert.equal(await evaluate('document.activeElement.value'), '', 'Shift+Esc types nothing');
