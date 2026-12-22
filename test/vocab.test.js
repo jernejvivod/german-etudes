@@ -677,3 +677,28 @@ test('adjective rounds and game cues reserve learned mass nouns for strong singu
     .map(q => V.withNouns(() => adapt(A, table, settings, 'hybrid', q, rnd), used));
   assert.deepEqual(new Set(cues.flatMap(q => q.notes)), new Set(mass));
 });
+
+test('learnt nouns keep their oblique forms and number even with incomplete deck fields', t => {
+  t.after(() => V.useNotes(NOTES));
+  const cards = [
+    note('der', 'Löwe', 'lion', []), note('der', 'Affe', 'monkey', []), note('der', 'Elefant', 'elephant', []),
+    note('die', 'Meeresfrüchte', 'seafood', ['Nutrition', 'Meat, Fish and Dairy Products']),
+    note('die', 'Rösti', 'hash browns', ['Restaurants and Cafes', 'Dishes and Snacks'], { pos: 'n pl' }),
+    note('das', 'Salz, Salze', 'salt', ['Nutrition', 'Spices, Herbs and Other Ingredients']),
+  ];
+  cards.forEach(Object.freeze);
+  V.useNotes(cards);
+  const [lion, monkey, elephant, seafood, roesti, salt] = V.nouns;
+  for (const [noun, oblique] of [[lion, 'Löwen'], [monkey, 'Affen'], [elephant, 'Elefanten']]) {
+    assert.deepEqual(noun.sg, [noun.lemma, oblique, oblique, oblique]);
+  }
+  assert.equal(seafood.sg, null);
+  assert.equal(seafood.pl[2], 'Meeresfrüchten');
+  assert.equal(seafood.mass, false);
+  assert.equal(roesti.g, 'f');
+  assert.equal(roesti.sg[2], 'Rösti');
+  assert.equal(roesti.pl, null);
+  assert.equal(roesti.mass, false);
+  assert.equal(salt.mass, true);
+  assert.equal(salt.pl[0], 'Salze');
+});

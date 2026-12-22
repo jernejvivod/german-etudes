@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const contexts = require('../src/core/adjective-contexts.js');
 const G = require('../src/topics/adjectives.js');
 const lexicon = require('../src/core/lexicon.js');
-const { gaps, text } = require('../src/core/cloze.js');
+const { fillTemplate, gaps, grade, text } = require('../src/core/cloze.js');
 const V = require('../src/core/vocab.js');
 const { mulberry32, findItem, isolateStorage, ankiNote } = require('./helpers.js');
 
@@ -88,6 +88,19 @@ test('rounds', () => {
   assert.equal(G.buildRound({ mode: 'full' }, rnd).length, 48);
   const grouped = G.buildRound({ mode: 'full', order: 'grouped' }, rnd).map((i) => i.variant);
   assert.deepEqual(grouped, G.VARIANTS.flatMap((v) => Array(16).fill(v)));
+});
+
+test('a full round with only built-in vocabulary saves enough nouns for strong singular cells', t => {
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  V.useNotes([]);
+  for (const vocab of ['builtin', 'anki']) {
+    const rnd = mulberry32(37);
+    for (let i = 0; i < 30; i++) {
+      const round = G.buildRound({ mode: 'full', vocab }, rnd);
+      assert.equal(new Set(round.map(item => item.noun)).size, 48, vocab + ' round ' + i);
+    }
+  }
 });
 
 test('explanations exist for every cell', () => {
@@ -182,8 +195,10 @@ test('participles: every cell has a noun, the answer is the participle with the 
     assert.ok(G.nounPool(v, g, 'builtin', c, d).length, `${d} ${v}/${g}/${c} has no noun`);
     for (let i = 0; i < 20; i++) {
       const item = G.buildItem(v, g, c, rnd, [], 'builtin', d);
-      const p = G.PARTICIPLES.find((x) => x.form === d && x.inf === item.adj && !x.clash?.test(item.frame));
+      const noun = lexicon.NOUNS.find(n => n.lemma === item.noun);
+      const p = G.wordsFor(noun, d, g === 'pl').find(x => x.inf === item.adj);
       assert.ok(p, `${item.adj} in "${item.frame}"`);
+      assert.ok(contexts.participleFrames(p.context, c, noun, v).some(f => f.t === item.frame), text(item));
       const adj = gaps(item).find((x) => x.slot === 'adj');
       assert.equal(adj.answer.toLowerCase(), p.stems[0] + G.ADJ_ENDINGS[v][g][G.CASES.indexOf(c)]);
       assert.equal(adj.placeholder, p.inf);
@@ -329,7 +344,6 @@ test('reviewed meanings distinguish materials, documents and vehicles, with neut
 });
 
 test('genitive frames use one voice or handle per person or brush', () => {
-  const { fillTemplate } = require('../src/core/cloze');
   function sentences(lemma, plural, phrase) {
     return contexts.frames({ lemma }, 'gen', plural, 'pos', 'weak')
       .map(f => text({ tokens: fillTemplate(f.t, [[phrase]], plural) }));
@@ -344,6 +358,18 @@ test('bare plural family roles get general contexts while identified relatives c
   assert.ok(frames('mixed').includes('Wir besuchen {0} am Sonntag.'));
   assert.ok(frames('strong').length);
   assert.ok(frames('strong').every(t => !t.includes('besuchen')));
+  const mother = { lemma: 'Mutter', cat: 'person', family: true, onlyOne: true };
+  assert.ok(G.adjectivesFor(mother, 'pos', false).includes('lieb'));
+  assert.ok(!G.adjectivesFor(mother, 'pos', true).includes('lieb'));
+  assert.ok(G.framesFor('weak', 'pl', 'acc', mother).every(f => !f.t.includes('besuchen')));
+  assert.ok(G.framesFor('weak', 'f', 'acc', mother).some(f => f.t.includes('besuchen')));
+  const uncle = { lemma: 'Onkel', cat: 'person', family: true };
+  for (const [degree, verb] of [['p1', 'warten'], ['p2', 'einladen']]) {
+    const admits = (n, v) => G.framesFor(v, 'pl', 'acc', n, degree).some(f => f.part.inf === verb);
+    assert.ok(admits(mother, 'strong'));
+    assert.equal(G.framesFor('strong', 'pl', 'acc', uncle, degree).length, 0);
+    assert.ok(admits(uncle, 'weak'));
+  }
 });
 
 test('one shoe can be tried on, but wearing shoes calls for a pair', () => {
@@ -351,4 +377,179 @@ test('one shoe can be tried on, but wearing shoes calls for a pair', () => {
     .some(f => f.t === 'Sie trägt {0}.');
   assert.equal(wearing('f'), false);
   assert.equal(wearing('pl'), true);
+});
+
+test('participles match the activity, including the case of the noun phrase', () => {
+  const rnd = mulberry32(4189);
+  const verbs = new Set();
+  for (const degree of ['p1', 'p2']) for (let i = 0; i < 12; i++) {
+    for (const item of G.buildRound({ mode: 'full', degrees: [degree] }, rnd)) {
+      const sentence = text(item);
+      verbs.add(item.adj);
+      assert.doesNotMatch(sentence, /Die Kamera folgt|im Film|auf dem Foto|Foto .* ist gelungen|Foto .* liegt vor/);
+      if (item.adj === 'schlafen' && item.case === 'acc') assert.match(sentence, /wecken|weckt|stören|stört/);
+      if (item.adj === 'verletzen' && item.case === 'dat') assert.match(sentence, /hilft|helfen|kümmert|beistehen/i);
+      if (item.adj === 'kaufen') assert.ok(item.ext, sentence);
+    }
+  }
+  for (const inf of ['schlafen', 'verletzen', 'kaufen', 'warten', 'parken']) assert.ok(verbs.has(inf), inf);
+});
+
+test('choose comparisons and participles appropriate to the noun and its meaning', t => {
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  const care = ['Body and Health', 'Personal Hygiene'];
+  const family = ['People', 'Social Relationships', 'Family'];
+  V.useNotes([
+    ankiNote('Zahnpasta, Zahnpasten', { article: 'die', english: 'toothpaste', headings: care }),
+    ankiNote('Mutter, Mütter', { article: 'die', english: 'mother', headings: family }),
+    ankiNote('Bruder, Brüder', { article: 'der', english: 'brother', headings: family }),
+    ankiNote('Kontaktlinse', { article: 'die', english: 'contact lens', headings: ['People', 'Looks', 'Accessories'] }),
+    ankiNote('Maus, Mäuse', { article: 'die', english: 'mouse', headings: ['Communication and Media', 'Computer and Multimedia'] }),
+  ]);
+  const [paste, mother, brother, lens, mouse] = V.nouns;
+  assert.ok(G.adjectivesFor(paste).includes('mild'));
+  assert.ok(!G.adjectivesFor(mother, 'sup').includes('nett'));
+  assert.ok(G.adjectivesFor(brother, 'comp').includes('jung'));
+  assert.ok(!G.wordsFor(lens, 'p2').some(w => w.inf === 'stehlen'));
+  assert.ok(G.framesFor('mixed', 'f', 'acc', mouse).every(f => !f.t.includes('beobachten')));
+  const frames = (n, c) => G.framesFor('weak', 'f', c, n).map(f => f.t).join(' ');
+  assert.match(frames(paste, 'dat'), /Zähne/);
+  assert.doesNotMatch(frames(lens, 'gen'), /Foto/);
+  assert.doesNotMatch(frames(mouse, 'nom'), /Garten/);
+});
+
+test('the whole sentence stays idiomatic when the noun changes sense in the plural', () => {
+  const paper = { lemma: 'Papier', cat: 'thing', mass: true };
+  const options = g => G.framesFor('weak', g, 'acc', paper).map(f => f.t);
+  assert.ok(options('pl').some(f => /liest|prüft|sortiert/.test(f)));
+  assert.ok(options('n').every(f => !/liest|prüft|sortiert/.test(f)));
+  assert.ok(G.wordsFor(paper, 'p2').some(w => w.inf === 'kaufen'));
+  assert.ok(!G.wordsFor(paper, 'p2', true).some(w => w.inf === 'kaufen'));
+  assert.ok(G.framesFor('strong', 'n', 'gen', paper).every(f => !f.t.includes('Rückseite')));
+  assert.ok(G.framesFor('weak', 'n', 'gen', { lemma: 'Blatt', cat: 'thing' }).some(f => f.t.includes('Rückseite')));
+  const soup = { lemma: 'Suppe', cat: 'food' };
+  const plural = G.framesFor('weak', 'pl', 'nom', soup);
+  assert.ok(plural.every(f => !/\bschmeckt\b(?!\|)/.test(f.t)));
+  const render = (frame, phrase, pl) => text({ tokens: fillTemplate(frame.t, [[phrase]], pl) });
+  assert.equal(render(plural[0], 'Die heißen Suppen', true), 'Die heißen Suppen wärmen uns auf.');
+  assert.equal(render(plural[0], 'Die heiße Suppe', false), 'Die heiße Suppe wärmt uns auf.');
+});
+
+test('every reviewed comparison has both stems and every participle has a sentence for each case', () => {
+  for (const [lemma, entry] of contexts.entries) {
+    for (const a of entry.comparison || []) {
+      for (const d of ['comp', 'sup']) assert.ok(lexicon.degreeStems(a, d).length, lemma + ' ' + a);
+    }
+  }
+  for (const part of G.PARTICIPLES) for (const c of G.CASES) {
+    const frames = contexts.participleFrames(part.context, c, {}, 'weak');
+    assert.ok(frames.length, part.inf);
+    for (const { t } of frames) {
+      assert.equal(t.split('{0}').length, 2, t);
+      for (const plural of [false, true]) {
+        const sentence = text({ tokens: fillTemplate(t, [['TEST']], plural) });
+        assert.doesNotMatch(sentence, /[{}|]|undefined|null/);
+      }
+    }
+  }
+});
+
+test('prefer a fresh frame for the same card and reuse a compatible one when exhausted', t => {
+  isolateStorage(t);
+  t.after(() => V.useNotes([]));
+  const card = ankiNote('Notiz, Notizen', { article: 'die', english: 'note', headings: ['Career', 'Office Activities and Equipment'] });
+  V.useNotes([card]);
+  const used = new Set();
+  const draw = () => G.buildItem('mixed', 'f', 'gen', () => 0, [], 'anki', 'pos', used);
+  const choices = G.framesFor('mixed', 'f', 'gen', V.nouns[0]);
+  assert.ok(choices.length > 1);
+  for (const { t } of choices) {
+    const item = draw();
+    assert.deepEqual(item.notes, [card]);
+    assert.equal(item.frame, t);
+  }
+  assert.equal(draw().frame, choices[0].t);
+});
+
+test('comparisons keep their context, grading and accepted alternative spellings', () => {
+  const item = findItem(rnd => G.buildItem('weak', 'n', 'nom', rnd, [], 'builtin', 'sup'), i => i.adj === 'neu');
+  for (const answer of ['neueste', 'neuste']) assert.ok(grade(item, ['das', answer]).every(g => g.ok));
+  assert.ok(!grade(item, ['das', 'neuesten'])[1].ok);
+  const shirt = { lemma: 'Hemd', cat: 'thing', own: true };
+  assert.ok(G.framesFor('mixed', 'n', 'acc', shirt, 'comp').some(f => f.t.includes('bevorzuge')));
+  const pencil = { lemma: 'Bleistift', cat: 'thing', own: true };
+  assert.ok(G.framesFor('weak', 'm', 'dat', pencil).some(f => f.t.includes('zeichne')));
+  assert.ok(!G.framesFor('mixed', 'm', 'nom', pencil, 'sup').length);
+});
+
+test('personal care, paperwork and clothing get distinct past participles', () => {
+  const verbs = lemma => G.wordsFor({ lemma, cat: 'thing' }, 'p2').map(x => x.inf);
+  assert.ok(verbs('Nachthemd').includes('waschen'));
+  assert.ok(!verbs('Nachthemd').includes('stehlen'));
+  assert.ok(verbs('Notiz').includes('falten'));
+  assert.deepEqual(verbs('Kontaktlinse'), ['reinigen']);
+  assert.ok(!verbs('Bahn').includes('parken'));
+  assert.ok(verbs('Motorrad').includes('parken'));
+});
+
+test('looking for the owner of a found item never names its owner in a possessive', () => {
+  const bag = { lemma: 'Tasche', cat: 'thing', own: true };
+  const options = (variant, gender) => G.framesFor(variant, gender, 'gen', bag, 'p2');
+  const found = f => f.part.inf === 'finden';
+  assert.ok(options('weak', 'pl').some(found));
+  assert.ok(options('mixed', 'f').some(found));
+  assert.ok(!options('mixed', 'pl').some(found));
+  assert.ok(options('mixed', 'pl').length);
+});
+
+test('the sentence accounts for what was bought and how many people are waiting or crying', () => {
+  const car = { lemma: 'Auto', cat: 'thing', own: true };
+  const purchase = G.framesFor('mixed', 'n', 'acc', car, 'p2').filter(f => f.part.inf === 'kaufen');
+  assert.ok(purchase.some(f => f.t.includes('Händler')));
+  assert.ok(!purchase.some(f => f.t.includes('umtauschen')));
+  assert.ok(!G.wordsFor({ lemma: 'Briefumschlag', cat: 'thing' }, 'p2').some(w => w.inf === 'vergessen'));
+  const child = { lemma: 'Kind', cat: 'person' };
+  const options = G.framesFor('weak', 'pl', 'dat', child, 'p1');
+  const solutions = options.map(f => text({ tokens: fillTemplate(f.t, [['den Kindern']], true) }));
+  assert.ok(solutions.includes('Sie reicht den Kindern Taschentücher.'));
+  assert.ok(solutions.includes('Wir bieten den Kindern Sitzplätze an.'));
+  assert.ok(!G.adjectivesFor({ lemma: 'Büchse' }).includes('leer'));
+});
+
+test('comparisons describe a consistent choice even with cheaper jewellery', () => {
+  const jewellery = { lemma: 'Modeschmuck', cat: 'thing', mass: true };
+  assert.ok(G.adjectivesFor(jewellery, 'comp').includes('billig'));
+  const frames = c => G.framesFor('strong', 'm', c, jewellery, 'comp').map(f => f.t).join(' ');
+  assert.match(frames('nom'), /zum Kleid passen/);
+  assert.doesNotMatch(frames('nom'), /mehr|teurer/);
+  assert.doesNotMatch(frames('dat'), /zurecht/);
+  const razor = { lemma: 'Rasierapparat', cat: 'thing' };
+  assert.ok(G.adjectivesFor(razor, 'comp').includes('gut'));
+  assert.ok(G.framesFor('weak', 'm', 'dat', razor, 'comp').every(f => !f.t.includes('besser')));
+});
+
+test('renting a vehicle excludes our own and paper supplies go into stock', () => {
+  const car = { lemma: 'Auto', cat: 'thing', own: true };
+  const rent = G.framesFor('mixed', 'n', 'acc', car, 'sup').find(f => f.t.includes('mieten'));
+  assert.ok(rent.no.includes('mein') && rent.no.includes('unser'));
+  const paper = { lemma: 'Toilettenpapier', cat: 'thing', mass: true };
+  const purchases = G.framesFor('strong', 'n', 'acc', paper, 'p2').filter(f => f.part.inf === 'kaufen');
+  assert.ok(purchases.some(f => f.t.includes('Lager')));
+  assert.ok(purchases.every(f => !f.t.includes('umtauschen')));
+});
+
+test('age rankings need a group and the person acting needs their own qualities', () => {
+  const builtIn = lemma => lexicon.NOUNS.find(n => n.lemma === lemma);
+  for (const n of [builtIn('Frau'), builtIn('Mann')]) {
+    assert.ok(G.framesFor('weak', n.g, 'acc', n, 'sup').some(f => f.t.includes('Gruppe')));
+    assert.equal(G.framesFor('mixed', n.g, 'acc', n, 'sup').length, 0);
+    assert.ok(G.framesFor('mixed', n.g, 'acc', n, 'comp').length);
+  }
+  const trust = builtIn('Vertrauen');
+  assert.ok(G.framesFor('strong', 'n', 'dat', trust).some(f => f.t.includes('begegnet')));
+  const personal = G.framesFor('mixed', 'n', 'dat', trust);
+  assert.ok(personal.length && personal.every(f => f.t.includes('von {0}')));
+  assert.equal(G.adjectivesFor(builtIn('Energie'), 'comp').length, 0);
+  assert.ok(!G.adjectivesFor({ lemma: 'Kalb', cat: 'animal' }).includes('alt'));
 });
