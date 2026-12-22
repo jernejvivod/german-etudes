@@ -65,6 +65,15 @@ test('review fixes: ihr- allows both sie forms, wenn / falls and weil / da count
   assert.equal(new Set(N.ENTRIES.map((e) => e.key)).size, N.ENTRIES.length);
 });
 
+test('only bei fits the dative falls row, but the sentence also accepts im Falle with the genitive', () => {
+  const [block] = N.tables().blocks;
+  const r = block.rows.indexOf('falls');
+  assert.deepEqual(block.answers.map(col => col[r]), [['bei'], ['Dativ', 'Dat']]);
+  const brand = N.buildItem('nom', N.ENTRIES.find(e => e.noun === 'Brand'), mulberry32(65));
+  assert.ok(grade(brand, ['im Falle eines Brandes'])[0].ok);
+  assert.ok(!grade(brand, ['im Falle einem Brand'])[0].ok);
+});
+
 test('the Anki option: entries with a learnt word come up, tagged, and name its note', (t) => {
   isolateStorage(t);
   t.after(() => V.useNotes([]));

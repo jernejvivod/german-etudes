@@ -165,7 +165,6 @@
       case 'nominal':
         if (q.c === 0) {
           prompt = nominal[row] + ' (' + row + ')';
-          if (row === 'falls') gap = cloze.gap('prep', null, '', 'bei');
         } else {
           const prep = [].concat(block.answers[0][q.r])[0];
           prompt = nominal[row].replace('___', prep).replace(/^./, s => s.toUpperCase()) + ' → Kasus?';

@@ -33,6 +33,17 @@ test('a round has no pair twice when the list is long enough', () => {
   assert.equal(new Set(round.map((i) => i.key)).size, 20);
 });
 
+test('a table with just one Verfügung sentence still accepts both verbs, unlike the specific sentence', () => {
+  for (const pair of F.PAIRS.filter(e => e.noun === 'Verfügung')) {
+    const [block] = F.verbsTable([pair]).blocks;
+    assert.deepEqual(block.rows, ['zur Verfügung …']);
+    assert.deepEqual(block.answers[0][0].slice().sort(), ['stehen', 'stellen']);
+    const item = F.buildItem(pair);
+    const other = pair.verb === 'stehen' ? 'stelle' : 'steht';
+    assert.equal(grade(item, [other, 'zur'])[0].ok, false);
+  }
+});
+
 test('the Anki option: pairs with a learnt noun are in the round, tagged, and name its note', (t) => {
   isolateStorage(t);
   t.after(() => V.useNotes([]));

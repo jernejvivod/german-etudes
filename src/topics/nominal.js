@@ -95,7 +95,7 @@
   const CONNECTORS = [
     ['weil', ['wegen', 'aufgrund'], 'gen'], ['obwohl', ['trotz'], 'gen'], ['als (once)', ['bei'], 'dat'], ['wenn', ['bei'], 'dat'],
     ['bevor', ['vor'], 'dat'], ['nachdem', ['nach'], 'dat'], ['während', ['während'], 'gen'], ['seit(dem)', ['seit'], 'dat'],
-    ['bis', ['bis zu'], 'dat'], ['indem', ['durch'], 'acc'], ['ohne dass', ['ohne'], 'acc'], ['falls', ['bei', 'im Falle'], 'dat'],
+    ['bis', ['bis zu'], 'dat'], ['indem', ['durch'], 'acc'], ['ohne dass', ['ohne'], 'acc'], ['falls', ['bei'], 'dat'],
   ];
 
   // The verb group at the end of the clause: "ankam", "umgezogen ist", "gegessen hatten".
@@ -199,7 +199,7 @@
   // The connectors and their prepositions; then the round's verbs and the nouns made from them.
   function tables(items = []) {
     const blocks = [{
-      title: 'Konnektor → Präposition', cls: 'n-nom', sub: 'weil → wegen + Genitiv',
+      title: 'Konnektor → Präposition', cls: 'n-nom', sub: 'weil → wegen + Genitiv · falls → ___ Bedarf',
       rows: CONNECTORS.map((c) => c[0]),
       cols: [{ head: 'Präposition' }, { head: 'Kasus', sub: 'Gen / Dat / Akk' }],
       answers: [CONNECTORS.map((c) => c[1]), CONNECTORS.map((c) => [CASE_LABELS[c[2]], declension.CASE_SHORT[c[2]]])],
