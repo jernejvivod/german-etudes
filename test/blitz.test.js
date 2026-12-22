@@ -46,6 +46,9 @@ test('standalone prompts distinguish persons, respect partial scopes and preserv
   assert.equal(prep(1).state().total, 6);
   assert.equal(prep(1).recordKey, prep(7).recordKey);
   assert.notEqual(prep(1).recordKey, start(pool('prepositions')).recordKey);
+  const falls = pool('nominal').find(q => q.prompt === 'falls · Präposition mit Dativ');
+  assert.ok(isCorrectGap(falls.gap, 'bei'));
+  assert.ok(!isCorrectGap(falls.gap, 'im Falle'));
   assert.ok(pool('nominal').some(q => q.prompt === 'falls → bei + Kasus'));
   assert.ok(pool('passive').some(q => q.prompt === 'Perfekt · du ___ gebaut worden'));
 });

@@ -129,8 +129,14 @@
       .replace(/<br\s*\/?>/gi, ' ')
       .replace(/<[^>]*>/g, '')
       .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
-        if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)));
-        return ENTITIES[e.toLowerCase()] ?? m;
+        if (e[0] === '#') {
+          const code = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+          // A malformed entity in one card must not prevent the entire deck from loading.
+          if (!code || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return '\uFFFD';
+          return String.fromCodePoint(code);
+        }
+        const key = e.toLowerCase();
+        return Object.hasOwn(ENTITIES, key) ? ENTITIES[key] : m;
       })
       .replace(/\s+/g, ' ')
       .trim();

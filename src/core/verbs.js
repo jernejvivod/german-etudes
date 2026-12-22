@@ -220,7 +220,7 @@
   const AUX = {
     aufstehen: ['sein'], einschlafen: ['sein'], ausbrechen: ['sein'], zusammenstoßen: ['sein'], abbiegen: ['sein'],
     einziehen: ['sein'], umziehen: ['sein', 'haben'], ausziehen: ['haben', 'sein'], wegziehen: ['sein'],
-    ausscheiden: ['sein'], zufrieren: ['sein'],
+    ausscheiden: ['sein'], zufrieren: ['sein'], gefrieren: ['sein', 'haben'],
     anziehen: ['haben'], großziehen: ['haben'], aufziehen: ['haben'], vorziehen: ['haben'], zurückziehen: ['haben'],
     hochziehen: ['haben'], zuziehen: ['haben'],
     hochfahren: ['haben', 'sein'], herunterfahren: ['haben', 'sein'], umkehren: ['sein', 'haben'],
@@ -529,7 +529,8 @@
   function participleRule(v) {
     const pii = v.pii[0];
     const base = baseInf(v);
-    const ieren = base.endsWith('ieren');
+    // frieren and verlieren are strong verbs, unlike studieren → studiert.
+    const ieren = base.endsWith('ieren') && pii.endsWith('iert');
     let ge = 'ge';
     if (v.particle) ge = 'separable';
     else if (ieren) ge = 'ieren';

@@ -26,6 +26,7 @@
           let prompt = row + ' · ' + column;
           if (topicId === 'prepositions') prompt = row;
           if (topicId === 'passive') prompt = col.head + ' · ' + row + ' ___ ' + col.sub.replace(/^\+ /, '');
+          if (topicId === 'nominal' && row === 'falls' && c === 0) prompt = 'falls · Präposition mit Dativ';
           if (topicId === 'nominal' && c === 1) prompt = row + ' → ' + cellGap(block, 0, r).answer + ' + Kasus';
           if (block.cls === 'k-possessive' && block.exact) prompt = row + ' → Possessivartikel';
           questions.push({

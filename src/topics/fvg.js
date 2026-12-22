@@ -101,11 +101,14 @@
   // Which verb goes with the pairs' nouns: "eine Entscheidung …" → treffen (zur Verfügung … takes stellen or stehen).
   function verbsTable(pairs) {
     const rows = new Map();
+    const cue = e => e.pair.split(' ').map(w => w === e.verb ? '…' : w).join(' ');
     for (const e of pairs) {
-      const row = e.pair.split(' ').map((w) => (w === e.verb ? '…' : w)).join(' ');
+      const row = cue(e);
       if (!rows.has(row)) rows.set(row, new Set());
       rows.get(row).add(e.verb);
     }
+    // The table shows no sentence, so a valid verb counts even when its pair wasn't drawn.
+    for (const e of PAIRS) rows.get(cue(e))?.add(e.verb);
     return {
       title: 'Funktionsverbgefüge',
       lead: 'Type the verb that goes with each noun.',

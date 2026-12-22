@@ -47,7 +47,7 @@
   let topic = null;
   let settings = null;
   let session = null; // { steps, index }
-  let preparing = null; // the topic whose data is still loading, if any
+  let preparing = null; // the current load request, if any
   let prepareError = null;
   // results: the first tries; review: the mistakes review (mistakes.js) once the round's items are done, else null.
   let drill = null; // { step, items, index, results: [{ item, grades }], review }
@@ -157,30 +157,35 @@
   // ---------- Home ----------
 
   function renderHome() {
-    const list = $('topics');
-    list.replaceChildren();
-    for (const t of topics) {
-      const card = el('button', 'topic');
+    function topicCard(t) {
+      const card = el('button', dailies.includes(t) ? 'topic daily' : 'topic');
       card.dataset.topic = t.id;
-      card.append(el('span', 'topic-title', t.title), el('span', 'topic-sub', t.subtitle));
-      card.addEventListener('click', () => openTopic(t, true));
-      list.append(card);
-    }
-  }
-
-  // The daily exercises' cards: done today, or how many topics (tables) are marked learnt. Rebuilt on every return
-  // home, as the marks and the day change.
-  function renderDaily() {
-    $('daily').replaceChildren(...dailies.map((t) => {
-      const done = daily.doneToday(t.kind);
-      const count = t.learnt().length;
-      const card = el('button', done ? 'topic daily done' : 'topic daily');
-      card.dataset.topic = t.id;
-      const sub = done ? 'Done today ✓' : count ? `${count} learnt ${t.unit}${count === 1 ? '' : 's'} · not done yet today` : `No ${t.unit} marked learnt yet`;
-      card.append(el('span', 'topic-title', t.title), el('span', 'topic-sub', sub));
+      card.append(el('span', 'topic-title', t.title), el('span', 'topic-sub', t.subtitle || ''));
       card.addEventListener('click', () => openTopic(t, true));
       return card;
-    }));
+    }
+    $('topics').replaceChildren(...topics.map(topicCard));
+    $('daily').replaceChildren(...dailies.map(topicCard));
+  }
+
+  // Keep the cards in place so a rollover while Home is open preserves keyboard focus.
+  let rolloverTimer;
+  function renderDaily() {
+    const now = Date.now();
+    for (const t of dailies) {
+      const card = $('daily').querySelector('[data-topic="' + t.id + '"]');
+      const done = daily.doneToday(t.kind, now);
+      const count = t.learnt().length;
+      card.classList.toggle('done', done);
+      card.querySelector('.topic-sub').textContent = done ? 'Done today ✓'
+        : count ? `${count} learnt ${t.unit}${count === 1 ? '' : 's'} · not done yet today`
+          : `No ${t.unit} marked learnt yet`;
+    }
+    const next = new Date(now);
+    next.setHours(daily.ROLLOVER_HOURS, 0, 0, 0);
+    if (next <= now) next.setDate(next.getDate() + 1);
+    clearTimeout(rolloverTimer);
+    rolloverTimer = setTimeout(renderDaily, next - now);
   }
 
   // Back on the list, the focus is on the topic just left (Enter reopens it), or on the first; from Progress, on its link.
@@ -410,7 +415,7 @@
       preparing = null; // a load still running for another topic no longer matters
     }
     if (fresh && t.prepare) {
-      const load = t;
+      const load = {};
       preparing = load;
       $('options-intro').textContent = 'Loading…';
       $('options-listing').hidden = true;
@@ -1082,11 +1087,12 @@
 
   function onTableKey(e) {
     const info = cellInfo.get(e.target);
-    if (!info) return;
+    // This handler runs before the document's Enter guard. A held key must not grade the grid.
+    if (!info || e.isComposing || (e.key === 'Enter' && e.repeat)) return;
     if (board) {
-      if (e.key === 'Enter' && !e.isComposing) {
+      if (e.key === 'Enter') {
         e.preventDefault();
-        if (!e.repeat) submitBreaker();
+        submitBreaker();
       }
       return;
     }
@@ -1292,6 +1298,7 @@
   }
 
   renderHome();
+  window.addEventListener('focus', renderDaily); // also catch waking up after rollover
   // macOS: main looks the voice up at start-up (it takes a moment); button and switch appear once it has one.
   if (hostSpeech) host.hasVoice().then((found) => showVoice(found), () => showVoice(null));
   else {

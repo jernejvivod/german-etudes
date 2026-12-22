@@ -45,6 +45,10 @@ test('the Partizip II pattern: no ge- after an inseparable prefix (gewonnen) but
   assert.deepEqual(rule('gehen'), { strength: 'strong', ge: 'ge' });
   assert.deepEqual(rule('besuchen'), { strength: 'weak', ge: 'inseparable' });
   assert.deepEqual(rule('denken'), { strength: 'mixed', ge: 'ge' });
+  assert.deepEqual(rule('frieren'), { strength: 'strong', ge: 'ge' });
+  assert.deepEqual(rule('gefrieren'), { strength: 'strong', ge: 'inseparable' });
+  assert.deepEqual(rule('verlieren'), { strength: 'strong', ge: 'inseparable' });
+  assert.deepEqual(rule('studieren'), { strength: 'weak', ge: 'ieren' });
   assert.equal(verbs.regional(verbs.verb('aufstehen')), false);
   const { rows } = P.buildDeck([card('aufstehen, steht auf, stand auf, ist aufgestanden')]);
   assert.equal(rows[0].Partizip, 'ist aufgestanden');

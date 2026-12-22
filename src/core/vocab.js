@@ -634,15 +634,17 @@
     return sample([...byNote.keys()], Math.ceil(length / 2), rnd).map((note) => cloze.pick(byNote.get(note), rnd));
   }
 
-  // Loads the deck, or keeps it when Anki has not changed it since. Resolves to an error message or null.
+  // A second visit can start another snapshot before the first one finishes.
+  let request = 0;
   async function load() {
+    const current = ++request;
     let result;
     try {
       result = host?.loadAnki ? await host.loadAnki(stamp) : { error: 'Anki is only available in the desktop app (npm start).' };
     } catch (err) {
       result = { error: `Could not read the Anki collection: ${err.message || err}` };
     }
-    if (result.unchanged) return error;
+    if (current !== request || result.unchanged) return error;
     error = result.error || null;
     stamp = result.stamp || null;
     useNotes(result.error ? [] : result.notes, result.patterns);

@@ -6,10 +6,10 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { dayOf, daysSince } = require('./src/core/study-day.js');
 
 const DECK = 'Langenscheidt Basic German Vocabulary';
 const EXAMPLES = 5;
-const ROLLOVER_HOURS = 4;
 
 // Anki's data folder per platform; a profile is any subfolder holding a collection.
 function ankiBase() {
@@ -55,13 +55,13 @@ function patternKey(field) {
 //   dueIn: days until the earliest card is due (negative = overdue; 0 for cards relearning after a lapse; null = not learnt yet);
 //   lapses: most lapses of a card; ease: lowest ease factor.
 // Cards in a filtered deck (custom study) still belong here: their home deck is odid and their real due date odue.
-function readDeck(file) {
+function readDeck(file, now) {
   const { DatabaseSync } = require('node:sqlite');
   const db = new DatabaseSync(file, { readOnly: true });
   try {
     const { crt } = db.prepare('SELECT crt FROM col').get();
-    // crt is the collection's first day at its rollover hour, so whole days since then = Anki's day number.
-    const today = Math.floor((Date.now() / 1000 - crt) / 86400);
+    // crt is the collection's first day at rollover. A local study day may be 23 or 25 hours.
+    const today = daysSince(crt * 1000, now);
     const decks = db.prepare('SELECT id, name FROM decks').all();
     const idsFor = name => decks.filter(d => d.name.split('\x1f').includes(name)).map(d => d.id);
     const vocabulary = idsFor(DECK);
@@ -152,7 +152,7 @@ function dropUnicase(file) {
 
 // The deck's version as the renderer last saw it: the collection's and its log's modification times, plus the day
 // (due dates count from today). Reviews in Anki change the files, so an unchanged stamp means nothing to resend.
-function stampOf(file) {
+function stampOf(file, now) {
   const mtime = (f) => {
     try {
       return fs.statSync(f).mtimeMs;
@@ -160,9 +160,7 @@ function stampOf(file) {
       return 0; // no write-ahead log right now
     }
   };
-  // Anki's day starts at 4 am (its default rollover), and so do the due dates read from it.
-  const day = new Date(Date.now() - ROLLOVER_HOURS * 3600e3).toDateString();
-  return `${file}|${mtime(file)}|${mtime(file + '-wal')}|${day}`;
+  return `${file}|${mtime(file)}|${mtime(file + '-wal')}|${dayOf(now)}`;
 }
 
 // Snapshots the collection into a temp folder, reads it, and removes the snapshot — unless the deck is unchanged
@@ -170,7 +168,9 @@ function stampOf(file) {
 async function loadAnki(known = null) {
   const file = findCollection(ankiBase());
   if (!file) return { error: `No Anki collection found in ${ankiBase()}.` };
-  const stamp = stampOf(file);
+  // Tie the cache key and due dates to one instant, even if a backup crosses 4 am.
+  const now = Date.now();
+  const stamp = stampOf(file, now);
   if (stamp === known) return { unchanged: true };
   const sqlite = require('node:sqlite');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'german-etudes-anki-'));
@@ -183,7 +183,7 @@ async function loadAnki(known = null) {
       source.close();
     }
     dropUnicase(copy);
-    return { ...readDeck(copy), stamp };
+    return { ...readDeck(copy, now), stamp };
   } catch (err) {
     return { error: `Could not read the Anki collection: ${err.message}` };
   } finally {
