@@ -414,6 +414,8 @@ test('the whole sentence stays idiomatic when the noun changes sense in the plur
   assert.ok(options('n').every(f => !/liest|prüft|sortiert/.test(f)));
   assert.ok(G.wordsFor(paper, 'p2').some(w => w.inf === 'kaufen'));
   assert.ok(!G.wordsFor(paper, 'p2', true).some(w => w.inf === 'kaufen'));
+  assert.ok(G.framesFor('strong', 'n', 'gen', paper).every(f => !f.t.includes('Rückseite')));
+  assert.ok(G.framesFor('weak', 'n', 'gen', { lemma: 'Blatt', cat: 'thing' }).some(f => f.t.includes('Rückseite')));
   const soup = { lemma: 'Suppe', cat: 'food' };
   const plural = G.framesFor('weak', 'pl', 'nom', soup);
   assert.ok(plural.every(f => !/\bschmeckt\b(?!\|)/.test(f.t)));

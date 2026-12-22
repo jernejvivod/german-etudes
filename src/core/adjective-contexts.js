@@ -234,7 +234,7 @@
   // Without an article, plural kinship nouns usually describe roles or
   // groups. A visit to specific relatives needs an identifiable family.
   context('familyRoles', '{0} spielen im Roman eine wichtige Rolle. / {0} kommen in vielen Märchen vor.',
-    'Die Autorin beschreibt {0}. / Im Film sehen wir {0}.',
+    'Die Autorin beschreibt {0}. / Wir suchen {0} für eine Reportage.',
     'Das Buch erzählt von {0}. / Der Film handelt von {0}.',
     'Der Roman erzählt die Geschichte {0}. / Der Film zeigt den Alltag {0}.');
   context('siblings', '{0} brauchen manchmal mehr Aufmerksamkeit. / {0} helfen oft im Haushalt.',
@@ -387,15 +387,15 @@
   // Give the comparison a reason, such as choosing a size or trying a
   // different product. An ordinary description rarely supplies one.
   context('compare', '{0} {wäre|wären} mir lieber. / {0} {wäre|wären} eine gute Alternative. / {0} {kostet|kosten} etwas mehr.',
-    'Ich hätte gern {0}. / Sie entscheidet sich für {0}. / Wir suchen {0}.',
-    'Ich würde dir zu {0} raten. / Was hältst du von {0}? / Mit {0} komme ich gut zurecht.',
+    'Ich würde {0} nehmen. / Sie entscheidet sich für {0}. / Wir suchen {0}.',
+    'Ich würde dir zu {0} raten. / Was hältst du von {0}? / Ich tendiere zu {0}.',
     'Der Preis {0} ist mir zu hoch. / Lohnt sich der Kauf {0}?');
   context('compareJewellery', '{0} {würde|würden} besser zum Kleid passen. / {0} {wäre|wären} mir lieber.',
-    'Sie entscheidet sich für {0}. / Ich hätte gern {0}.',
+    'Sie entscheidet sich für {0}. / Ich bevorzuge {0}.',
     'Sie schaut sich nach {0} um. / Was hältst du von {0}?',
     'Lohnt sich der Kauf {0}?');
   context('fit', '{0} {gefällt|gefallen} mir besser. / {0} {wäre|wären} mir lieber.',
-    'Ich bevorzuge {0}. / Ich entscheide mich für {0}. / Ich hätte gern {0}.',
+    'Ich bevorzuge {0}. / Ich entscheide mich für {0}. / Ich probiere {0} an.',
     'Ich fühle mich in {0} wohler. / Was hältst du von {0}? / Ich schaue mich nach {0} um.',
     'Die Farbe {0} gefällt mir besser. / Wie hoch ist der Preis {0}?');
   context('milder', '{0} {wäre|wären} besser für mich. / {0} {ist|sind} besser verträglich.',
@@ -415,7 +415,7 @@
     'Was hältst du von {0}? / Ich bin mit {0} sehr zufrieden.',
     'Die Qualität {0} überzeugt mich. / Der Preis {0} war überraschend niedrig.');
   context('age', '{0} in der Gruppe {sitzt|sitzen} vorne.', 'Sie begrüßt {0} in der Gruppe zuerst.',
-    'Die Reiseleiterin hilft {0} in der Gruppe.', 'Das Alter {0} in der Gruppe überrascht uns.');
+    'Die Reiseleiterin hilft {0} in der Gruppe.', 'Die Meinung {0} in der Gruppe ist uns wichtig.');
   context('favourite', '{0} {ist|sind} im Schrank. / {0} {passt|passen} mir nicht mehr.',
     'Für die Reise packe ich {0} ein. / Heute trage ich {0}.',
     'In {0} fühle ich mich wohl. / Was passt zu {0}?',
@@ -440,7 +440,7 @@
   context('curiosity', '{0} treibt sie an.', 'Das weckte {0}.', 'Er sah sich mit {0} um.', 'Trotz {0} fragte sie nicht nach.');
   context('confidence', '{0} hilft ihr im Beruf.', 'Der Erfolg gibt ihm {0}.', 'Sie tritt mit {0} auf.', 'Das ist ein Zeichen {0}.');
   context('spontaneity', '{0} zeichnet sie aus.', 'Die Aufgabe verlangt {0}.', 'Er reagiert mit {0}.', 'Das war ein Beispiel {0}.');
-  context('passion', '{0} ist ansteckend.', 'Der Beruf verlangt {0}.', 'Sie singt mit {0}.', 'Das Konzert war Ausdruck {0}.');
+  context('passion', 'Beim zweiten Auftritt war {0} zu spüren.', 'Der Beruf verlangt {0}.', 'Sie singt mit {0}.', 'Das Konzert war Ausdruck {0}.');
   context('reason', '{0} setzt sich durch.', 'Die Lage erfordert {0}.', 'Sie lässt sich von {0} leiten.', 'Das ist eine Frage {0}.');
   context('pride', '{0} ist ihm anzusehen.', 'Sie empfindet {0}.', 'Er spricht mit {0} über seine Arbeit.', 'Trotz {0} blieb sie bescheiden.');
   context('pity', '{0} bewegt ihn.', 'Sie empfindet {0}.', 'Er sah sie mit {0} an.', 'Trotz {0} konnte er nicht helfen.');
@@ -523,7 +523,7 @@
     'Wir begrüßen {0} an der Tür. / Sie holt {0} am Bahnhof ab.',
     'Wir schicken {0} die Adresse. / Ich zeige {0} den Weg zum Saal.',
     'Die Zusage {0} freut uns. / Wir warten auf die Ankunft {0}.');
-  context('verheiraten', '{0} {zieht|ziehen} nach Köln.', 'Ich kenne {0} schon lange.',
+  context('verheiraten', '{0} {zieht|ziehen} nach Köln.', 'Für die Studie befragen wir {0}.',
     'Wir haben mit {0} über die Ehe gesprochen.', 'Das Leben {0} hat sich verändert.');
   context('stressen', '{0} {braucht|brauchen} eine Pause. / {0} {kommt|kommen} endlich zur Ruhe.',
     'Wir entlasten {0}. / Sie möchte {0} nicht noch mehr belasten.',
@@ -534,7 +534,7 @@
   context('waschen', '{0} {duftet|duften} nach Lavendel. / {0} {ist|sind} noch feucht.',
     'Ich hänge {0} zum Trocknen auf. / Sie legt {0} zusammen.',
     'Auf {0} ist immer noch ein Fleck.', 'Die Farbe {0} ist etwas blasser geworden.');
-  context('reinigen', '{0} {ist|sind} wieder sauber.', 'Ich lege {0} ins Etui.',
+  context('reinigen', '{0} {liegt|liegen} wieder im Etui.', 'Ich lege {0} ins Etui.',
     'Mit {0} sehe ich wieder besser.', 'Die Oberfläche {0} ist glatt.');
   context('öffnen', '{0} {liegt|liegen} auf meinem Schreibtisch.', 'Ich nehme {0} mit.',
     'Was ist in {0}?', 'Der Inhalt {0} ist verschwunden.');
@@ -593,12 +593,12 @@
   context('zubereiten', '{0} {schmeckt|schmecken} besonders gut.', 'Sie serviert {0}.',
     'Was passt zu {0}?', 'Der Duft {0} lockt alle in die Küche.');
   context('kühlen', '{0} {schmeckt|schmecken} im Sommer am besten.', 'Wir servieren {0}.',
-    'Er löscht seinen Durst mit {0}.', 'Der Geschmack {0} ist besonders erfrischend.');
+    'Was passt zu {0}?', 'Der Geschmack {0} ist besonders erfrischend.');
   context('anhalten', '{0} {erschwert|erschweren} die Fahrt. / {0} {macht|machen} uns zu schaffen.',
     'Der Wetterdienst meldet {0}. / Wir erwarten {0}.',
     'Wir rechnen mit {0}. / Bei {0} bleiben wir zu Hause.',
     'Wegen {0} fällt der Ausflug aus. / Die Folgen {0} sind deutlich zu spüren.');
-  context('ankündigen', '{0} {bleibt|bleiben} aus.', 'Wir bereiten uns auf {0} vor.',
+  context('ankündigen', '{0} {könnte|könnten} ausbleiben.', 'Wir bereiten uns auf {0} vor.',
     'Wir rechnen mit {0}.', 'Wegen {0} verschieben wir den Ausflug.');
   context('wachsen', '{0} verändert den Blick auf die Dinge. / {0} macht sich bemerkbar.',
     'Sie bemerkt {0}. / Er spricht über {0}.', 'Sie erzählt von {0}. / Er berichtet von {0}.',
@@ -606,6 +606,7 @@
 
   function participleFrames(name, caseKey, noun, variant) {
     if (noun.family && variant === 'strong' && (name === 'schlafen' || name === 'stressen')) return [];
+    if (name === 'einladen' && noun.family && variant === 'strong' && caseKey === 'acc') return [{ t: 'Die Gastgeber begrüßen {0} beim Familienfest.' }];
     if (name === 'öffnen' && noun.lemma === 'Büchse' && caseKey === 'nom') return [{ t: '{0} {steht|stehen} im Kühlschrank.' }];
     if (name === 'kaufen' && profile(noun)?.context === 'care') {
       return variant === 'strong' ? patterns.recall[caseKey] : patterns.purchasedCare[caseKey];
@@ -637,7 +638,7 @@
   const compareProducts = new Set('accessory jewellery personal grooming supply device office hair appliance furniture'.split(' '));
   const compareClothes = new Set('clothes laundry shoes'.split(' '));
   // Mixed superlatives require a plausible personal collection.
-  const noPossessiveSuperlative = new Set('care supply personal grooming hair laundry dishes post light ingredient produce meal food drink soup transit aircraft paper'.split(' '));
+  const noPossessiveSuperlative = new Set('care supply personal grooming hair laundry dishes post light ingredient produce meal food drink soup transit aircraft paper calendar'.split(' '));
   function comparisonContext(noun, group, name, degree, variant, plural) {
     const superlative = degree === 'sup';
     if (name === 'single' || (superlative && ['bin', 'Abfallkorb', 'pencil', 'envelope', 'tin'].includes(name))) return null;
@@ -673,9 +674,13 @@
     if (variant === 'strong' && plural && name === 'family') name = 'familyRoles';
     if (variant === 'mixed' && noun.cat === 'quality') name = 'personalQuality';
 
+    // A material has no single back page. A particular sheet can have one.
+    if (name === 'paper' && variant === 'strong' && !plural && caseKey === 'gen') {
+      return [{ t: 'Die Oberfläche {0} ist glatt.' }, { t: 'Die Qualität {0} kann stark schwanken.' }];
+    }
     if (variant === 'strong' && plural && caseKey === 'gen') {
       if (name === 'laundry') return [{ t: 'Die Herstellung {0} ist aufwendig.' }];
-      if (name === 'accessory') return [{ t: 'Die Auswahl {0} ist groß.' }, { t: 'Der Verkauf {0} läuft gut.' }];
+      if (name === 'accessory' || name === 'fit') return [{ t: 'Die Auswahl {0} ist groß.' }, { t: 'Der Verkauf {0} läuft gut.' }];
     }
     return patterns[name][caseKey];
   }
