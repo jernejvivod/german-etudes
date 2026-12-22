@@ -40,7 +40,8 @@
   group('child', 'Mädchen Kind', 'klein neugierig', 'lustig klug', 'klein jung alt');
   group('child', 'Baby', 'klein süß', 'fröhlich', 'klein jung');
   group('animal', 'Hund Vogel Katze Maus Pferd Tier', 'klein jung', 'schwarz weiß');
-  group('animal', 'Kuh Rind Stier Kalb Schwein Schaf Ziege Kaninchen Ente Löwe Elefant Affe', 'jung alt', 'kräftig');
+  group('animal', 'Kuh Rind Stier Schwein Schaf Ziege Kaninchen Ente Löwe Elefant Affe', 'jung alt', 'kräftig');
+  group('animal', 'Kalb', 'klein neugeboren', 'kräftig', 'klein groß');
   group('animal', 'Schlange Insekt', 'klein groß', 'selten');
 
   group('clothes', 'Mantel Jacke Pullover Mütze Handschuh', 'warm weich', 'neu blau', 'warm weich');
@@ -131,7 +132,7 @@
   group('understanding', 'Verständnis', 'groß tief', 'echt');
   group('respect', 'Respekt', 'groß tief', 'echt');
   group('love', 'Liebe', 'tief groß', 'echt');
-  group('energy', 'Energie', 'neu frisch', 'positiv');
+  group('energy', 'Energie', 'neu frisch', 'positiv', '');
   group('interest', 'Interesse', 'groß echt', 'stark');
   group('talent', 'Talent', 'groß musikalisch', 'außergewöhnlich');
 
@@ -396,7 +397,7 @@
   context('fit', '{0} {gefällt|gefallen} mir besser. / {0} {wäre|wären} mir lieber.',
     'Ich bevorzuge {0}. / Ich entscheide mich für {0}. / Ich hätte gern {0}.',
     'Ich fühle mich in {0} wohler. / Was hältst du von {0}? / Ich schaue mich nach {0} um.',
-    'Die Farbe {0} gefällt mir besser. / Das Material {0} fühlt sich besser an.');
+    'Die Farbe {0} gefällt mir besser. / Wie hoch ist der Preis {0}?');
   context('milder', '{0} {wäre|wären} besser für mich. / {0} {ist|sind} besser verträglich.',
     'Ich vertrage {0} besser. / Sie empfiehlt mir {0}.',
     'Ich habe bessere Erfahrungen mit {0} gemacht. / Die Apothekerin rät zu {0}.',
@@ -426,6 +427,12 @@
     }
   }
 
+  // Someone can talk about another person's patience or trust, but
+  // cannot act with it. These frames admit all possessive determiners.
+  context('personalQuality', '{0} überrascht uns. / {0} fällt sofort auf.',
+    'Wir sprechen über {0}. / Sie erwähnt {0} in ihrem Brief.',
+    'Er erzählt von {0}. / Ich habe schon viel von {0} gehört.',
+    'Das war ein Zeichen {0}. / Das war ein Beweis {0}.');
   context('patience', '{0} zahlt sich aus.', 'Die Arbeit erfordert {0}.', 'Sie erklärt es mit {0}.', 'Das Ergebnis war ein Beweis {0}.');
   context('courage', '{0} ist hier gefragt.', 'Dafür braucht man {0}.', 'Er handelte mit {0}.', 'Das war ein Zeichen {0}.');
   context('honesty', '{0} kann wehtun.', 'Ich schätze {0}.', 'Er antwortete mit {0}.', 'Trotz {0} blieb ein Zweifel.');
@@ -578,8 +585,8 @@
   context('dampfen', '{0} {steht|stehen} auf dem Tisch.', 'Sie serviert {0}. / Er bringt uns {0}.',
     'Sie sitzt vor {0}.', 'Der Duft {0} zieht durch die Küche.');
   context('groceries', '{0} {ist|sind} noch in der Einkaufstasche. / {0} {ist|sind} schon aufgebraucht.',
-    'Sie packt {0} aus. / Wir verwenden {0} gleich.',
-    'Was machen wir mit {0}? / Ich bin mit {0} zufrieden.',
+    'Sie packt {0} aus. / Sie legt {0} auf den Küchentisch.',
+    'Was machen wir mit {0}? / Wir probieren ein neues Rezept mit {0} aus.',
     'Die Qualität {0} hat uns überzeugt. / Der Preis {0} steht auf dem Kassenbon.');
   context('backen', '{0} {duftet|duften} herrlich.', 'Wir probieren {0}.',
     'Es riecht nach {0}.', 'Der Duft {0} zieht durch das Haus.');
@@ -626,6 +633,7 @@
   }
 
   const ageGroups = new Set('Bruder Schwester Geschwister Sohn Tochter Enkel Enkelin Enkelkind Nichte Neffe'.split(' '));
+  const ageInGroup = new Set('Mann Frau Herr Mensch Person Leute'.split(' '));
   const compareProducts = new Set('accessory jewellery personal grooming supply device office hair appliance furniture'.split(' '));
   const compareClothes = new Set('clothes laundry shoes'.split(' '));
   // Mixed superlatives require a plausible personal collection.
@@ -635,7 +643,8 @@
     if (name === 'single' || (superlative && ['bin', 'Abfallkorb', 'pencil', 'envelope', 'tin'].includes(name))) return null;
     if (superlative && ['Zwilling', 'Baby', 'Kugelschreiber', 'Kuli', 'Zettel', 'Taschentuch', 'Toilettenpapier'].includes(noun.lemma)) return null;
     if (superlative && variant === 'mixed' && noPossessiveSuperlative.has(group)) return null;
-    if (superlative && ['Mann', 'Frau', 'Herr', 'Mensch', 'Person', 'Leute'].includes(noun.lemma)) return 'age';
+    if (superlative && variant === 'mixed' && ['Portemonnaie', 'Geldbörse', 'Stock'].includes(noun.lemma)) return null;
+    if (superlative && ageInGroup.has(noun.lemma)) return 'age';
     if (group === 'family' && plural && variant === 'strong') return ageGroups.has(noun.lemma) ? 'siblings' : null;
     if (superlative && variant === 'mixed' && ['office', 'furniture', 'appliance', 'device'].includes(group)) return 'equipment';
     if (group === 'care' && !['Parfum', 'Parfüm'].includes(noun.lemma)) return superlative ? 'selection' : 'milder';
@@ -662,6 +671,7 @@
       if (!name) return [];
     }
     if (variant === 'strong' && plural && name === 'family') name = 'familyRoles';
+    if (variant === 'mixed' && noun.cat === 'quality') name = 'personalQuality';
 
     if (variant === 'strong' && plural && caseKey === 'gen') {
       if (name === 'laundry') return [{ t: 'Die Herstellung {0} ist aufwendig.' }];
@@ -670,5 +680,5 @@
     return patterns[name][caseKey];
   }
 
-  return { entries, profile, frames, participleFrames, personalItems, wornInPairs };
+  return { entries, profile, frames, participleFrames, personalItems, wornInPairs, ageInGroup };
 });

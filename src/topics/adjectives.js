@@ -74,7 +74,7 @@
     participle('p2', 'verheiraten', 'person', { fits: marries, ext: ['seit Kurzem', 'glücklich'] }),
     participle('p2', 'stressen', 'person', { fits: adult, ext: ['sichtlich'] }),
 
-    participle('p1', 'schlafen', 'animal', { ext: ['tief', 'friedlich'] }),
+    participle('p1', 'schlafen', 'animal', { fits: not('Insekt'), ext: ['tief', 'friedlich'] }),
     participle('p1', 'spielen', 'animal', { fits: lemmas('Hund', 'Katze', 'Tier', 'Affe', 'Kalb'), ext: ['ausgelassen'] }),
     participle('p2', 'verletzen', 'animal', { ext: ['schwer', 'leicht'] }),
     participle('p2', 'retten', 'animal', { ext: ['gestern', 'aus dem Wasser'] }),
@@ -185,6 +185,7 @@
     return DETERMINERS[variant].filter((d) => (plural ? !d.countSg : !d.plOnly && !(d.countSg && noun.mass))
       && !(d.stem === 'kein' && (!frame.kein || noun.cat === 'quality')) && !frame.no?.includes(d.stem)
       && !(d.kind === 'poss' && (!vocab.possessiveFits(noun, plural) || frame.part?.inf === 'finden'))
+      && !(d.kind === 'poss' && isGraded(degree) && contexts.ageInGroup.has(noun.lemma))
       && !(d.stem === 'unser' && !plural && (contexts.personalItems.has(noun.lemma) || noun.lemma === 'Verlobt'))
       && !(degree === 'comp' && d.kind === 'poss' && !plural && !noun.mass && noun.cat !== 'person')
       && !(degree === 'sup' && d.stem !== 'd' && d.kind !== 'poss')

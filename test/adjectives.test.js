@@ -524,3 +524,18 @@ test('renting a vehicle excludes our own and paper supplies go into stock', () =
   assert.ok(purchases.some(f => f.t.includes('Lager')));
   assert.ok(purchases.every(f => !f.t.includes('umtauschen')));
 });
+
+test('age rankings need a group and the person acting needs their own qualities', () => {
+  const builtIn = lemma => lexicon.NOUNS.find(n => n.lemma === lemma);
+  for (const n of [builtIn('Frau'), builtIn('Mann')]) {
+    assert.ok(G.framesFor('weak', n.g, 'acc', n, 'sup').some(f => f.t.includes('Gruppe')));
+    assert.equal(G.framesFor('mixed', n.g, 'acc', n, 'sup').length, 0);
+    assert.ok(G.framesFor('mixed', n.g, 'acc', n, 'comp').length);
+  }
+  const trust = builtIn('Vertrauen');
+  assert.ok(G.framesFor('strong', 'n', 'dat', trust).some(f => f.t.includes('begegnet')));
+  const personal = G.framesFor('mixed', 'n', 'dat', trust);
+  assert.ok(personal.length && personal.every(f => f.t.includes('von {0}')));
+  assert.equal(G.adjectivesFor(builtIn('Energie'), 'comp').length, 0);
+  assert.ok(!G.adjectivesFor({ lemma: 'Kalb', cat: 'animal' }).includes('alt'));
+});
